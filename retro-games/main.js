@@ -51,6 +51,7 @@ const M = { snes: plastic('#bdbac2'), snesD: plastic('#8e8b95'), n64: plastic('#
   gloss: new T.MeshPhysicalMaterial({ color: 0, roughness: .08, transparent: true, blending: T.AdditiveBlending, depthWrite: false, envMapIntensity: .75 }),
   clear: new T.MeshPhysicalMaterial({ color: '#e8f0f5', roughness: .06, transparent: true, opacity: .1, depthWrite: false, envMapIntensity: 1.2 }),
   smoke: new T.MeshPhysicalMaterial({ color: '#cdd3da', roughness: .12, transparent: true, opacity: .42, envMapIntensity: 1.4 }),
+  frost: plastic('#bcc3cc', { roughness: .28 }), umd: plastic('#e4e4e6', { roughness: .34 }), cart: plastic('#19191d', { roughness: .4 }), tray: plastic('#5a5b66', { roughness: .55 }),
   dvd: plastic('#101013', { roughness: .4 }), green: plastic('#3f9a1f', { roughness: .32 }),
   disc: new T.MeshPhysicalMaterial({ color: '#c9ccd2', metalness: 1, roughness: .16, iridescence: 1, iridescenceIOR: 1.9, iridescenceThicknessRange: [180, 620], side: 2 }),
   blob: new T.MeshBasicMaterial({ map: blobT, transparent: true, depthWrite: false }) };
@@ -69,14 +70,18 @@ const n64shape = () => { const s = new T.Shape(); s.moveTo(-.86, .06); s.quadrat
 const snesshape = () => { const s = new T.Shape(); s.moveTo(-.97, 0); s.lineTo(.97, 0); s.lineTo(.97, 1.2); s.quadraticCurveTo(.97, 1.36, .8, 1.36); s.lineTo(-.8, 1.36); s.quadraticCurveTo(-.97, 1.36, -.97, 1.2); s.closePath(); return s; };
 const gbcshape = () => { const s = new T.Shape(); s.moveTo(-.57, .04); s.lineTo(-.53, 0); s.lineTo(.53, 0); s.lineTo(.57, .04); s.lineTo(.57, 1.18); s.lineTo(.5, 1.18); s.lineTo(.5, 1.3); s.lineTo(-.53, 1.3); s.lineTo(-.57, 1.26); s.closePath(); return s; };
 const gbashape = () => { const s = new T.Shape(); s.moveTo(-.68, 0); s.lineTo(.68, 0); s.lineTo(.68, .2); s.lineTo(.73, .25); s.lineTo(.73, 1.02); s.quadraticCurveTo(.73, 1.12, .63, 1.12); s.lineTo(-.63, 1.12); s.quadraticCurveTo(-.73, 1.12, -.73, 1.02); s.lineTo(-.73, .25); s.lineTo(-.68, .2); s.closePath(); return s; };
-// w,h,d: size. a: art [w,h,centre y,z,corner]. crop: the part of the cover that is used
+// a UMD: a pale shell, round at the top, wider at the foot, with a window on the disc
+const umdshape = () => { const s = new T.Shape(); s.moveTo(-.35, -.05); s.lineTo(-.35, -.25); s.lineTo(-.25, -.335); s.quadraticCurveTo(0, -.375, .25, -.335); s.lineTo(.35, -.25); s.lineTo(.35, -.05); s.lineTo(.33, -.03); s.absarc(0, 0, .331, -.09, PI + .09); s.closePath(); return s; };
+// a Mega Drive cartridge: straight sides, a wide arch on top
+const mdshape = () => { const s = new T.Shape(); s.moveTo(-.46, -.36); s.lineTo(.46, -.36); s.lineTo(.46, -.27); s.lineTo(.52, -.22); s.lineTo(.52, .22); s.quadraticCurveTo(.51, .31, .4, .335); s.quadraticCurveTo(0, .4, -.4, .335); s.quadraticCurveTo(-.51, .31, -.52, .22); s.lineTo(-.52, -.22); s.lineTo(-.46, -.27); s.closePath(); return s; };
+// w,h,d: size. side: the straight part of the left side, for its label. a: art [w,h,centre y,z,corner]. crop: the part of the cover that is used
 const K = {
-  SNES: { w: 1.94, h: 1.36, d: .3, back: .55, a: [1.3, .94, .77, .118, .05], crop: [0, 0, 1, 1], parts: () => [['snesD', ext(snesshape(), -.15, .115)], ['snes', ext(cutout(snesshape(), [[1.35, .99, .06, 0, .77], [1.1, .05, .02, 0, .14], ...slots(7, -.83, .42, 1.18, .2, .055), ...slots(7, .83, .42, 1.18, .2, .055)]), .1, .15)]] },
-  N64: { w: 1.8, h: 1.36, d: .3, back: .5, a: [1.2, .86, .74, .118, .07], crop: [0, 0, 1, 1], parts: g => { const z = /Zelda/.test(g.t) ? ['goldD', 'gold'] : ['n64D', 'n64']; return [[z[0], ext(n64shape(), -.15, .115)], [z[1], ext(cutout(n64shape(), [[1.25, .91, .08, 0, .74], [.05, .7, .02, -.76, .72], [.05, .7, .02, .76, .72], [.8, .04, .015, 0, .13]]), .1, .15)]]; } },
-  'Game Boy Advance': { w: 1.46, h: 1.12, d: .19, back: .6, a: [1.24, .88, .53, .073, .05], crop: [.17, 0, 1, .62], parts: () => [['gbaD', ext(gbashape(), -.095, .07)], ['gba', ext(cutout(gbashape(), [[1.29, .93, .07, 0, .53], ...slots(2, 0, 1.03, 1.07, .5, .016)]), .06, .095)]] },
-  'Game Boy Color': { w: 1.14, h: 1.3, d: .18, back: .6, a: [.92, .86, .56, .092, .05], crop: [.2, 0, 1, .82], parts: g => { const b = gbc[hash(g.t) % 4]; return [['pcb', new T.BoxGeometry(.98, 1.08, .02).translate(0, .6, -.02)], ['chip', new T.BoxGeometry(.4, .28, .05).translate(-.15, .75, -.05)], ['chip', new T.BoxGeometry(.22, .22, .05).translate(.24, .35, -.05)], ['pin', new T.BoxGeometry(.8, .1, .03).translate(0, .08, -.02)], [b, ext(cutout(gbcshape(), [[.84, .15, .07, 0, 1.13]]), -.09, .09)], [b, ext(rr(.8, .11, .05, 0, 1.13), .02, .075)]]; } },
-  'Mega Drive': { w: 1.34, h: 1.84, d: .34, a: [1.25, 1.75, .92, .174, .015], crop: [0, 0, 1, 1], back: 1, parts: () => [['md', ext(rr(1.34, 1.84, .035, 0, .92), -.17, .17, .02)], ['gloss', ext(rr(1.35, 1.8, .03, 0, .92), -.178, .178, .01)]] },
-  PSP: { w: 1.1, h: 1.84, d: .19, a: [1.02, 1.74, .92, .088, .015], crop: [0, 0, 1, 1], back: 1, parts: () => [['smoke', ext(rr(1.1, 1.84, .06, 0, .92), -.095, .085, .02)], ['gloss', ext(rr(1.08, 1.8, .05, 0, .92), .084, .1, .006)]] },
+  SNES: { w: 1.94, h: 1.36, d: .3, side: [.05, 1.16], back: .55, a: [1.3, .94, .77, .118, .05], crop: [0, 0, 1, 1], parts: () => [['snesD', ext(snesshape(), -.15, .115)], ['snes', ext(cutout(snesshape(), [[1.35, .99, .06, 0, .77], [1.1, .05, .02, 0, .14], ...slots(7, -.83, .42, 1.18, .2, .055), ...slots(7, .83, .42, 1.18, .2, .055)]), .1, .15)]] },
+  N64: { w: 1.8, h: 1.36, d: .3, side: [.33, 1.1], back: .5, a: [1.2, .86, .74, .118, .07], crop: [0, 0, 1, 1], parts: g => { const z = /Zelda/.test(g.t) ? ['goldD', 'gold'] : ['n64D', 'n64']; return [[z[0], ext(n64shape(), -.15, .115)], [z[1], ext(cutout(n64shape(), [[1.25, .91, .08, 0, .74], [.05, .7, .02, -.76, .72], [.05, .7, .02, .76, .72], [.8, .04, .015, 0, .13]]), .1, .15)]]; } },
+  'Game Boy Advance': { w: 1.46, h: 1.12, d: .19, side: [.28, 1], back: .6, a: [1.24, .88, .53, .073, .05], crop: [.17, 0, 1, .62], parts: () => [['gbaD', ext(gbashape(), -.095, .07)], ['gba', ext(cutout(gbashape(), [[1.29, .93, .07, 0, .53], ...slots(2, 0, 1.03, 1.07, .5, .016)]), .06, .095)]] },
+  'Game Boy Color': { w: 1.14, h: 1.3, d: .18, side: [.08, 1.14], back: .6, a: [.92, .86, .56, .092, .05], crop: [.2, 0, 1, .82], parts: g => { const b = gbc[hash(g.t) % 4]; return [['pcb', new T.BoxGeometry(.98, 1.08, .02).translate(0, .6, -.02)], ['chip', new T.BoxGeometry(.4, .28, .05).translate(-.15, .75, -.05)], ['chip', new T.BoxGeometry(.22, .22, .05).translate(.24, .35, -.05)], ['pin', new T.BoxGeometry(.8, .1, .03).translate(0, .08, -.02)], [b, ext(cutout(gbcshape(), [[.84, .15, .07, 0, 1.13]]), -.09, .09)], [b, ext(rr(.8, .11, .05, 0, 1.13), .02, .075)]]; } },
+  'Mega Drive': { w: 1.34, h: 1.84, d: .34, a: [1.25, 1.75, .92, .174, .015], crop: [0, 0, 1, 1], back: 1, lid: 1, box: 'md', r: .035 },
+  PSP: { w: 1.1, h: 1.84, d: .19, a: [1.02, 1.74, .92, .088, .015], crop: [0, 0, 1, 1], back: 1, lid: 1, box: 'frost', r: .06 },
   PlayStation: { w: 1.6, h: 1.4, d: .17, a: [1.35, 1.33, .7, .052, .01], crop: [0, 0, 1, 1], back: 1, ax: .1, lid: 1 },
   'PlayStation 2': { w: 1.31, h: 1.84, d: .15, a: [1.25, 1.77, .92, .078, .012], crop: [0, 0, 1, 1], back: 1, lid: 1, shell: 'dvd' },
   Xbox: { w: 1.31, h: 1.84, d: .15, a: [1.25, 1.77, .92, .078, .012], crop: [0, 0, 1, 1], back: 1, lid: 1, shell: 'green' },
@@ -88,12 +93,14 @@ const mesh = (g, m, sh = true) => { const o = new T.Mesh(g, typeof m == 'string'
 function wrapText(x, s, X, Y, W, lh, max) { let l = '', n = 0; for (const w of s.split(' ')) { if (l && x.measureText(l + w).width > W) { x.fillText(l, X, Y); Y += lh; l = ''; if (++n >= max) return Y; } l += w + ' '; } x.fillText(l, X, Y); return Y + lh; }
 // shown until the cover arrives, and for good when a game has none
 const labelTexture = (g, k) => tex(canvas(320, Math.round(320 * k.a[1] / k.a[0]), (x, w, h) => { x.fillStyle = '#f3ead6'; x.fillRect(0, 0, w, h); x.fillStyle = tint(g.s); x.fillRect(0, 0, w, 46); x.fillRect(0, h - 12, w, 12); x.fillStyle = '#fff'; x.font = '30px Jersey, monospace'; x.fillText(g.s, 14, 33); x.fillStyle = '#231a12'; x.font = '38px Jersey, monospace'; wrapText(x, g.t, 14, 90, w - 28, 36, 5); }));
-const spineTexture = (g, md) => tex(canvas(64, 640, (x, w, h) => {
+const spineTexture = (g, md, [sw, sh]) => tex(canvas(sh / sw < 7 ? 96 : 64, Math.round((sh / sw < 7 ? 96 : 64) * sh / sw), (x, w, h) => {
   const ps = md == 'PlayStation', pale = md == 'SNES' || md == 'PSP', c = tint(g.s);
   x.fillStyle = ps ? '#0c0c0e' : pale ? '#ebe8ef' : c; x.fillRect(0, 0, w, h); x.fillStyle = ps ? '#f1f1f3' : c; x.fillRect(0, 0, w, ps ? 60 : pale ? 46 : 0);
-  x.translate(w / 2, 0); x.rotate(PI / 2); x.fillStyle = pale ? '#16161c' : '#fff'; let f = 40;
-  do x.font = `700 ${f}px "Arial Narrow",Arial,sans-serif`; while (x.measureText(g.t).width > h - 110 && --f > 17);
-  x.textBaseline = 'middle'; x.fillText(g.t, 78, 2, h - 95);
+  x.translate(w / 2, 0); x.rotate(PI / 2); x.fillStyle = pale ? '#16161c' : '#fff'; let f = Math.round(w * .62);
+  const room = h - (ps ? 100 : pale ? 78 : 44), left = ps ? 78 : pale ? 60 : 22, wide = t => x.measureText(t).width, fit = (L, top) => { let f = top; do x.font = `700 ${f}px "Arial Narrow",Arial,sans-serif`; while (Math.max(...L.map(wide)) > room && --f > w * .2); return f; };
+  let L = [g.t]; f = fit(L, f); // a long title takes two lines when that makes it larger
+  if (f < w * .4 && g.t.includes(' ')) { const W = g.t.split(' '), two = W.slice(1).map((_, i) => [W.slice(0, i + 1).join(' '), W.slice(i + 1).join(' ')]).sort((a, b) => Math.max(...a.map(wide)) - Math.max(...b.map(wide)))[0], n = fit(two, Math.round(w * .4)); if (n > f) { L = two; f = n; } else fit(L, f); }
+  x.textBaseline = 'middle'; L.forEach((l, i) => x.fillText(l, left, 2 + (i - (L.length - 1) / 2) * f * 1.06, room));
 }));
 // a cartridge has a sticker on its back: loud colours taken from its cover, one of four patterns, the system on the band below
 const stickerTexture = (g, k) => tex(canvas(480, Math.round(480 * k.h / k.w), (x, W, H) => {
@@ -157,12 +164,31 @@ function build(it) {
     v.label = own(new T.MeshPhysicalMaterial({ map: art.map, roughness: .3, clearcoat: .7, clearcoatRoughness: .1 })); add(mesh(geo('dlb', () => new T.RingGeometry(.215, .6, 64)), v.label, false), d).position.z = .003; add(mesh(geo('hub', () => new T.RingGeometry(.085, .2, 40)), 'clear', false), d).position.z = .002;
     const l = v.lid = add(new T.Group()); l.position.set(-k.w / 2, 0, .012); add(mesh(geo('dvL', () => ext(rr(k.w, k.h, .03, k.w / 2, .92), .004, .062, .01)), k.shell), l);
     add(mesh(geo('dvA', () => face(k.a[0], k.a[1], k.a[4])), art, false), l).position.set(k.w / 2, .92, .0635); add(mesh(geo('dvG', () => ext(rr(k.w * .985, k.h * .985, .025, k.w / 2, .92), .063, .069, .002)), 'gloss'), l);
+  } else if (k.box) {                                    // a hollow case: what is inside shows when the lid opens
+    const W = k.w, H = k.h, Z = k.d / 2, c = k.box, wall = (x, z0, z1) => ext(cutout(rr(W, H, k.r, x, .92), [[W - .1, H - .1, k.r * .6, x, .92]]), z0, z1, .008);
+    add(mesh(geo('bxB' + md, () => ext(rr(W, H, k.r, 0, .92), -Z, -Z + .03, .01)), c)); add(mesh(geo('bxW' + md, () => wall(0, -Z + .02, -.002)), c));
+    const d = v.disc = add(new T.Group()), l = v.lid = add(new T.Group()); l.position.x = -W / 2;
+    add(mesh(geo('bxL' + md, () => ext(rr(W, H, k.r, W / 2, .92), Z - .03, Z - .004, .01)), c), l); add(mesh(geo('bxX' + md, () => wall(W / 2, .002, Z - .02)), c), l);
+    add(mesh(geo('bxA' + md, () => face(k.a[0], k.a[1], k.a[4])), art, false), l).position.set(W / 2, .92, Z - .002); add(mesh(geo('bxG' + md, () => ext(rr(W * .985, H * .985, k.r * .9, W / 2, .92), Z - .002, Z + .005, .002)), 'gloss'), l);
+    const inn = v.inner = new T.Group(), book = new T.Group(); o.add(inn); l.add(book); v.book = book; const b = add(mesh(geo('bxM' + md, () => face(W * .8, W * .8 * k.a[1] / k.a[0], .01)), art, false), book); b.rotation.y = PI; b.position.set(W / 2, .92, Z - .045);
+    for (const y of [.42, 1.42]) add(mesh(geo('bxC', () => ext(rr(.05, .2, .015), 0, .03, .006)), c, false), book).position.set(W * .93, y, Z - .075);
+    if (md == 'PSP') {
+      v.z0 = -.045; d.position.set(.02, .72, v.z0); add(mesh(geo('uTr', () => ext(cutout(rr(.98, 1.7, .05, 0, .92), [[.8, .8, .4, .02, .72], [.44, .3, .04, .02, 1.45]]), -.07, -.035, .006)), 'frost'), inn);
+      add(mesh(geo('uB', () => ext(umdshape(), 0, .012, .003)), 'umd'), d); add(mesh(geo('uF', () => { const s = umdshape(), w = new T.Path(); w.absarc(0, 0, .292, 0, PI * 2); s.holes.push(w); for (const x of [-.21, .21]) { const p = new T.Path(); p.absarc(x, -.295, .016, 0, PI * 2); s.holes.push(p); } return ext(s, .01, .046, .006); }), 'umd'), d);
+      const t = v.spin = add(new T.Group(), d); t.position.z = .022; v.label = own(new T.MeshPhysicalMaterial({ map: art.map, roughness: .3, clearcoat: .7, clearcoatRoughness: .1 }));
+      add(mesh(geo('uD', () => { const g = new T.RingGeometry(.085, .286, 56), p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / .59 + .5, p.getY(i) / .59 * k.a[0] / k.a[1] + .62); return g; }), v.label, false), t); add(mesh(geo('uH', () => new T.RingGeometry(.012, .085, 40)), 'disc', false), t); add(mesh(geo('uG', () => new T.CircleGeometry(.29, 48)), 'gloss', false), d).position.z = .04;
+    } else {
+      v.z0 = -.08; d.position.set(0, .92, v.z0); add(mesh(geo('mTr', () => ext(cutout(rr(1.22, 1.72, .03, 0, .92), [[1.08, .8, .04, 0, .92]]), -.14, -.06, .01)), 'tray'), inn);
+      add(mesh(geo('mC', () => ext(mdshape(), -.055, .06, .014)), 'cart'), d); add(mesh(geo('mF', () => ext(cutout(mdshape(), [[.78, .54, .03, 0, .01], ...slots(4, -.455, -.12, .16, .07, .03), ...slots(4, .455, -.12, .16, .07, .03)]), .055, .085, .01)), 'cart'), d);
+      add(mesh(geo('mP', () => new T.BoxGeometry(.8, .06, .03).translate(0, -.375, 0)), 'pin', false), d);
+      add(mesh(geo('mA', () => { const g = face(.75, .51, .02), u = g.attributes.uv, n = .51 / .75 * k.a[0] / k.a[1]; for (let i = 0; i < u.count; i++) u.setY(i, .9 - n + u.getY(i) * n); return g; }), art, false), d).position.z = .066;
+    }
   } else {
     const variant = md == 'Game Boy Color' ? hash(g.t) % 4 : md == 'N64' ? /Zelda/.test(g.t) : 0; for (const [m, ge] of (cache['p' + md + variant] ??= k.parts(g))) add(mesh(ge, m));
     add(mesh(geo('a' + md, () => face(k.a[0], k.a[1], k.a[4])), art, false)).position.set(0, k.a[2], k.a[3]);
   }
-  const cart = md == 'SNES' || md == 'N64', sp = add(mesh(geo('s' + md, () => new T.PlaneGeometry(md == 'PlayStation' ? .13 : k.d * .8, k.h * .93)), own(new T.MeshStandardMaterial({ map: spineTexture(g, md), roughness: .45 })), false));
-  sp.rotation.y = -PI / 2; sp.position.set(-k.w / 2 - .006, k.h / 2 + (md == 'N64' ? .03 : 0), cart ? -.02 : 0); if (md == 'N64' || md == 'Game Boy Color') sp.scale.y = .8;
+  const cart = md == 'SNES' || md == 'N64', at = k.side || [k.h * .035, k.h * .965], sz = [md == 'PlayStation' ? .13 : k.d * .8, at[1] - at[0]], sp = add(mesh(geo('s' + md, () => new T.PlaneGeometry(...sz)), own(new T.MeshStandardMaterial({ map: spineTexture(g, md, sz), roughness: .45 })), false));
+  sp.rotation.y = -PI / 2; sp.position.set(-k.w / 2 - .006, (at[0] + at[1]) / 2, cart ? -.02 : 0);
   if (k.back) { v.backM = own(new T.MeshStandardMaterial({ map: backTexture(g, k), roughness: .4 })); const b = v.back = add(mesh(geo('b' + md, () => new T.PlaneGeometry(k.w * Math.min(k.back, .95), k.h * Math.min(k.back, .95))), v.backM, false)); b.rotation.y = PI; b.position.set(0, k.h / 2, -k.d / 2 - .012); }
   const bl = v.bl = add(new T.Mesh(geo('blob', () => new T.PlaneGeometry(1, 1)), M.blob)); bl.rotation.x = -PI / 2; bl.position.y = .006; bl.scale.set(k.w * 1.25, k.d + .55, 1); bl.renderOrder = -1;
   const pick = v.pick = new T.Mesh(geo('k' + md, () => new T.BoxGeometry(k.w, k.h, Math.max(k.d, .2)).translate(0, k.h / 2, 0)), pickM); pick.visible = false; pick.userData.it = it; o.add(pick);
@@ -360,7 +386,7 @@ function step(now) {
     const e = o.position.distanceToSquared(it.tp) + Math.abs(o.scale.x - it.ts) + (1 - Math.abs(o.quaternion.dot(it.tq))) * 3; if (e > 1e-5) mv = 1; else it.back = false;
     o.position.lerp(it.tp, kk); o.quaternion.slerp(it.tq, kk); o.scale.setScalar(o.scale.x + (it.ts - o.scale.x) * kk);
     v.bl.visible = !F && !(it.back && e > .02); if (v.back) v.back.visible = F || !!it.back || S.mode == 'susan';
-    if (v.lid) { v.disc.visible = F || !!it.back; const w = F && S.peek ? 1 : F && S.play ? Math.min(1, playT * 1.5) : 0; if (Math.abs(w - v.open) > .002) mv = 1; v.open += (w - v.open) * k; v.lid.rotation.y = -v.open * 2.25; v.disc.position.z = .008 + (F && S.play ? Math.max(0, playT - .7) ** 2 * .55 : S.peek && F ? v.open * .3 : 0); v.disc.rotation.z = F && S.play ? -(Math.max(0, playT - .5) ** 2) * 9 : S.peek && F ? (1 - v.open) * 5 : 0; }
+    if (v.lid) { v.disc.visible = F || !!it.back; if (v.inner) v.inner.visible = v.book.visible = v.disc.visible; const w = F && S.peek ? 1 : F && S.play ? Math.min(1, playT * 1.5) : 0; if (Math.abs(w - v.open) > .002) mv = 1; v.open += (w - v.open) * k; v.lid.rotation.y = -v.open * 2.25; v.disc.position.z = (v.z0 ?? .008) + (F && S.play ? Math.max(0, playT - .7) ** 2 * .55 : S.peek && F ? v.open * (v.inner ? .07 : .3) : 0); const turn = v.spin || (v.inner ? 0 : v.disc); if (turn) turn.rotation.z = F && S.play ? -(Math.max(0, playT - .5) ** 2) * 9 : S.peek && F ? (1 - v.open) * 5 : 0; }
   }
   const dw = S.focus ? .8 : 0; if (Math.abs(dim.material.opacity - dw) > .004) { dim.material.opacity += (dw - dim.material.opacity) * k; mv = 1; } else dim.material.opacity = dw; dim.visible = dim.material.opacity > .01;
   if (mv) dirty = 2; if (dirty > 0) { dirty--; draw(); }
@@ -542,8 +568,8 @@ function act(a) {
 }
 const KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', PageUp: 'pgup', PageDown: 'pgdn', Home: 'home', End: 'end', Enter: 'ok', ' ': 'ok', Escape: 'esc', Backspace: 'esc', f: 'fav', m: 'menu' };
 addEventListener('keydown', e => {
-  const f = e.target.matches?.('input,select'); if (e.ctrlKey || e.metaKey || e.altKey || f && e.key != 'Escape' || (e.key == 'Enter' || e.key == ' ') && e.target.matches?.('button,a')) return;
-  const a = KEYS[e.key]; if (a) { e.preventDefault(); if (f) return e.target.blur(); act(a); } else if (e.key == '/') { e.preventDefault(); bar(true); $('#q').focus(); }
+  const f = e.target.matches?.('input,select,option'); if (e.ctrlKey || e.metaKey || e.altKey || f && e.key != 'Escape' || (e.key == 'Enter' || e.key == ' ') && e.target.matches?.('button,a')) return;
+  const a = KEYS[e.key]; if (e.target.matches?.('option')) return; /* Escape closes an open list by itself */ if (a) { e.preventDefault(); if (f) return e.target.blur(); act(a); } else if (e.key == '/') { e.preventDefault(); bar(true); $('#q').focus(); }
 });
 const held = {}, ONCE = new Set(['ok', 'esc', 'menu', 'fav']);
 function pad(t) {
@@ -558,7 +584,7 @@ const barT = () => barMin + (barH - barMin) * barK;
 function measure() { const c = document.body.classList; c.add('still'); c.remove('shut'); barH = $('#bar').offsetHeight; c.add('shut'); barMin = $('#bar').offsetHeight; c.toggle('shut', !isOpen); void $('#bar').offsetHeight; c.remove('still'); }
 function bar(on, quiet) { if (on == isOpen) { if (on) wind(); return; } isOpen = on; document.body.classList.toggle('shut', !on); $('#tab').setAttribute('aria-expanded', on); $('#tab span').textContent = on ? 'Hide' : 'Menu'; $('#filters').classList.remove('on'); dirty = 3; if (!quiet) sfx('sw'); if (on) wind(); else { clearTimeout(fuse); $('#bar').classList.remove('burn'); } }
 $('#bar').addEventListener('click', e => { if (!isOpen && !e.target.closest('button')) bar(true); });
-const busy = () => { const b = $('#bar'), a = document.activeElement; return b.matches(':hover') && matchMedia('(hover:hover)').matches || b.contains(a) && a.matches('input,select') || $('#filters').classList.contains('on'); };
+const busy = () => { const b = $('#bar'), a = document.activeElement; return b.matches(':hover') && matchMedia('(hover:hover)').matches || b.contains(a) && a.matches('input,select,option') || $('#filters').classList.contains('on'); };
 function wind() { clearTimeout(fuse); const b = $('#bar'); b.classList.remove('burn'); if (!isOpen) return; if (busy()) { fuse = setTimeout(wind, 400); return; } void b.offsetWidth; b.classList.add('burn'); fuse = setTimeout(() => busy() ? wind() : bar(false, true), IDLE); }
 for (const e of ['pointerleave', 'pointerenter', 'pointerdown', 'focusin', 'focusout', 'input', 'change']) $('#bar').addEventListener(e, () => wind());
 
@@ -582,12 +608,13 @@ function ui() {
   const F = S.focus, I = $('#info'); I.classList.toggle('on', !!F && !S.play);
   if (F && !S.play) {
     const g = F.g, line = [g.e && !/^Not/.test(g.e) ? 'Rated ' + g.e.replace(/^.* - /, '') : '', +g.r ? (+g.r).toFixed(1) + ' out of 10' : '', F.secs ? 'played for ' + played(F.secs) : '', F.saves?.length ? F.saves.length + (F.saves.length == 1 ? ' save' : ' saves') : ''].filter(Boolean).join(', ');
-    I.innerHTML = `<h2>${esc(g.t)}</h2><p class="m">${esc([g.s, g.y, g.m].filter(Boolean).join(', '))}</p><p class="d">${esc(g.d || '')}</p><p class="m">${g.g.map(x => `<button class="tag" data-g="${esc(x)}">${esc(x)}</button>`).join('')}</p><p class="m">${esc(line)}</p>${SHOW ? '' : `<div class="more"><button class="tag fav" data-a="fav">${F.fav ? '★ Favourite' : '☆ Add to favourites'}</button></div>`}<div class="b"><button class="go" data-a="play">${!SHOW ? 'Play' : !F.k.lid ? 'Turn around' : S.peek ? 'Close case' : 'Open case'}</button><button class="note" data-a="back">Put back</button>${SHOW ? '' : `<button class="take" data-a="save">${takeText(F)}</button>`}</div>`;
+    I.innerHTML = `<h2>${esc(g.t)}</h2><p class="m">${esc([g.s, g.y, g.m].filter(Boolean).join(', '))}</p><p class="d">${esc(g.d || '')}</p><p class="m">${g.g.map(x => `<button class="tag" data-g="${esc(x)}">${esc(x)}</button>`).join('')}</p><p class="m">${esc(line)}</p>${SHOW ? '' : `<div class="more"><button class="tag fav" data-a="fav">${F.fav ? '★ Favourite' : '☆ Add to favourites'}</button>${F.k.lid ? `<button class="tag" data-a="peek">${S.peek ? 'Close case' : 'Open case'}</button>` : ''}</div>`}<div class="b"><button class="go" data-a="play">${!SHOW ? 'Play' : !F.k.lid ? 'Turn around' : S.peek ? 'Close case' : 'Open case'}</button><button class="note" data-a="back">Put back</button>${SHOW ? '' : `<button class="take" data-a="save">${takeText(F)}</button>`}</div>`;
   }
   if (F && !S.play) room = clamp((innerHeight - 14 - I.offsetHeight) / innerHeight, .25, .6);
   tip(); caption(); railSet();
 }
-$('#filters').innerHTML = Object.entries(FIL).map(([k, [n, o]]) => `<select id="f-${k}" data-f="${k}" aria-label="${n}"><option value="">${n}</option>${o.map(x => `<option>${esc(x)}</option>`).join('')}</select>`).join('') + '<select id="f-o" data-f="o" aria-label="Sort"><option value="system">Sort by system</option><option value="name">Sort by name</option><option value="year">Sort by year</option><option value="rating">Sort by rating</option>' + (SHOW ? '' : '<option value="played">Sort by last played</option><option value="most">Sort by time played</option>') + '</select>';
+const ALL = { s: 'All systems', g: 'All genres', d: 'Any year', m: 'Any maker', e: 'Any rating', w: 'All games' };
+$('#filters').innerHTML = Object.entries(FIL).map(([k, [n, o]]) => `<select id="f-${k}" data-f="${k}" aria-label="${n}"><option value="" data-all="${ALL[k]}">${n}</option>${o.map(x => `<option${k == 's' ? ` style="--c:${tint(x)}"` : ''}>${esc(x)}</option>`).join('')}</select>`).join('') + '<select id="f-o" data-f="o" aria-label="Sort"><option value="system">Sort by system</option><option value="name">Sort by name</option><option value="year">Sort by year</option><option value="rating">Sort by rating</option>' + (SHOW ? '' : '<option value="played">Sort by last played</option><option value="most">Sort by time played</option>') + '</select>';
 for (const k in FIL) if (S.f[k] && !FIL[k][1].includes(S.f[k])) S.f[k] = '';
 $('#filters').addEventListener('change', e => { const f = e.target.dataset.f; S.f[f] = e.target.value; sfx('sw'); apply(f == 'o'); if (!narrow()) e.target.blur(); });
 let qt; $('#q').value = S.f.q; $('#q').addEventListener('input', e => { clearTimeout(qt); qt = setTimeout(() => { S.f.q = e.target.value.trim(); apply(); }, 140); });
@@ -596,7 +623,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.mode) { if (d.mode == S.mode) return; S.mode = d.mode; S.focus = null; S.play = 0; cur = S.goal = S.sel; for (const i of built) i.fresh = true; sfx('sw'); layout(); ui(); save(); }
   else if (d.view) { S.mode == 'shelf' ? S.face = d.view : S.ring = d.view; for (const i of live) i.back = true; sfx('sw'); layout(); ui(); save(); }
-  else if (d.a == 'play') play(); else if (d.a == 'back') put(); else if (d.a == 'fav') favourite(); else if (d.a == 'save') download(); else if (d.g) wipe(d.g); else if (d.slot) launch(+d.slot);
+  else if (d.a == 'play') play(); else if (d.a == 'back') put(); else if (d.a == 'fav') favourite(); else if (d.a == 'save') download(); else if (d.a == 'peek') peek(); else if (d.g) wipe(d.g); else if (d.slot) launch(+d.slot);
   else if (b.id == 'kept') shelfBox(); else if (b.id == 'clear') wipe(); else if (b.id == 'more') $('#filters').classList.toggle('on'); else if (b.id == 'tab') bar(!isOpen);
   else if (b.id == 'mute') { mute = !mute; store.set('mute', mute); ui(); sfx('sw'); }
   if (e.detail && !d.slot) b.blur();

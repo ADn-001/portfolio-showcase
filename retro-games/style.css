@@ -56,6 +56,23 @@ h1 { font: 28px/1.35 var(--sign); letter-spacing: .03em; color: var(--blue); bac
 select { -webkit-appearance: none; appearance: none; field-sizing: content; max-width: 170px; padding: 0 27px 0 10px; cursor: pointer; text-overflow: ellipsis; background: var(--cream) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath fill='none' stroke='%2314120c' stroke-width='2.4' d='M1.500 1.500 6 6l4.500-4.500'/%3E%3C/svg%3E") no-repeat right 9px center / 11px 7px }
 select.set { background-color: var(--yellow) }
 option { background: #fff; color: #111; font: 16px system-ui, sans-serif }
+/* the open list: same card as the rest of the store. Browsers that cannot style it keep their own list */
+@supports (appearance: base-select) {
+  select, ::picker(select) { appearance: base-select }
+  select { display: inline-flex; align-items: center; overflow: hidden; white-space: nowrap }
+  select::picker-icon { display: none }
+  select:open { background-color: var(--yellow) }
+  ::picker(select) { margin: 9px 0 0; padding: 7px; border: 4px solid var(--yellow); border-radius: 2px; background: repeating-linear-gradient(#0000 0 30px, #ffffff0d 30px 31px), var(--blue); box-shadow: 7px 8px 0 #000a; width: max-content; min-width: max(anchor-size(width), 168px); max-width: min(330px, 92vw); max-height: min(62dvh, 520px); scrollbar-color: var(--yellow) #0003; scrollbar-width: thin; transform-origin: 20px 0; transition: opacity .12s, scale .22s cubic-bezier(.3, 1.7, .5, 1), overlay .12s allow-discrete, display .12s allow-discrete; opacity: 0; scale: .94 .8 }
+  select:open::picker(select) { opacity: 1; scale: 1 }
+  @starting-style { select:open::picker(select) { opacity: 0; scale: .94 .8 } }
+  option { display: flex; align-items: center; gap: 9px; min-height: 38px; padding: 6px 14px 6px 10px; border-radius: 1px; background: none; color: #fff; font: 16px/1.2 var(--sign); letter-spacing: .02em; cursor: pointer }
+  option::checkmark { display: none }
+  option[style]::before { content: ""; width: 12px; height: 18px; background: var(--c); box-shadow: 0 0 0 2px var(--cream) }
+  option[data-all] { font-size: 0; gap: 0; border-bottom: 2px solid #ffffff40; margin-bottom: 4px } option[data-all]::after { content: attr(data-all); font-size: 16px }
+  option:hover, option:focus-visible { background: var(--cream); color: var(--ink); outline: 0 }
+  option:checked { background: var(--yellow); color: var(--ink) }
+  option:checked:is(:hover, :focus-visible) { background: var(--yellow); box-shadow: inset 0 0 0 3px var(--ink) }
+}
 #filters { display: flex; gap: 8px; flex-wrap: wrap }
 #count, .link { font: 16px/1 var(--sign); letter-spacing: .02em; color: #fff; white-space: nowrap }
 .link { min-height: 36px; display: inline-flex; align-items: center; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px }
