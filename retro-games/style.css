@@ -154,3 +154,20 @@ option { background: #fff; color: #111; font: 16px system-ui, sans-serif }
 .here p { margin: 0 0 12px }
 .here ol { margin: 0 0 14px; padding-left: 1.4em }
 .here li { margin: 6px 0 }
+
+/* Downloads: a plain list on the store's blue card */
+#box { margin: auto; width: min(620px, 94vw); max-height: min(80dvh, 720px); padding: 0 22px 20px; border: 0; border-radius: 2px; background: var(--blue); color: #fff; box-shadow: 0 0 0 5px var(--yellow), 10px 12px 0 #000a; overflow: auto; font: 16px/1.45 Jost, system-ui, sans-serif }
+#box::backdrop { background: #08080acc }
+#box header { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; padding: 16px 0 10px; background: var(--blue); z-index: 1 }
+#box h2 { font: 28px/1.2 var(--sign); color: var(--yellow) }
+#box h3 { font: 19px/1.2 var(--sign); color: var(--yellow); margin: 20px 0 2px }
+#box ul { list-style: none; padding: 0 }
+#box li { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-bottom: 1px solid #ffffff33 }
+#box li div { flex: 1; min-width: 0 }
+#box li b { display: block; font-weight: 600; overflow-wrap: anywhere }
+#box li span { color: #d5dcf2; font-size: 15px }
+#box li i { font-style: normal; font-variant-numeric: tabular-nums }
+#box .btn { min-height: 44px }
+#box .yes { background: var(--yellow) }
+#box .sure { background: #ffb3b0 }
+@media (max-width: 520px) { #box { padding: 0 14px 14px } #box li { flex-wrap: wrap } #box li div { flex-basis: 100% } }

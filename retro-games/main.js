@@ -1,5 +1,5 @@
 // Adnan's Retro game collection: a 3D front for the games in Jellyfin. The games themselves run in JellyEmu.
-const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const $ = (s, e = document) => e.querySelector(s), $$ = s => [...document.querySelectorAll(s)], PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => '&#' + c.charCodeAt() + ';');
 const hash = s => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt()) >>> 0; return h; };
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -172,9 +172,9 @@ function drop(it) { const v = it.v; it.v = null; built.delete(it); rack.remove(v
 
 /* ---------- the collection: the list on the Pi, joined with what Jellyfin knows about this person ---------- */
 await document.fonts.load('30px Jersey').catch(() => { });
-let items;
+let items, alone = false; // alone: no connection, only the games kept on this device can be played
 try {
-  const j = await (await fetch('games.json', { cache: 'no-cache' })).json();
+  const res = await fetch('games.json', { cache: 'no-cache' }), j = await res.json(); alone = res.headers.get('x-keep') == 'device';
   items = j.games.map(([s, r0, f, t, y, m, p, g, r, e, c, id, b]) => ({ id, g: { s: j.systems[s], r0, f, t, y, m, p, g: g.map(i => j.genres[i]), r, e, c, b, k: '#445', key: j.systems[s] + '/' + f } }));
 } catch { fail('The game list did not load.', 'Try again', SHOW ? './' : '/arcade/'); throw new Error('no list'); }
 const col = new Intl.Collator('en', { numeric: true }), rank = s => (SYS.indexOf(s) + 1 || 99);
@@ -186,7 +186,7 @@ const marks = f => (f.match(/\(([^)]+)\)/g) || []).map(m => WHERE[m.slice(1, -1)
 for (const a of Object.values(same)) if (a.length > 1) { const all = a.map(i => marks(i.g.f)); a.forEach((it, n) => { const own = all[n].filter(m => !all.every(o => o.includes(m))).slice(0, 2).join(', '); if (own) it.g.t += ` (${own})`; }); }
 const byKey = new Map(items.map(i => [i.g.key, i])), byId = new Map(items.map(i => [i.id, i])); let known = false;
 async function sync() {
-  if (SHOW) return;
+  if (SHOW) return; if (alone) return noServer();
   try {
     const views = (await (await api('UserViews?userId=' + me.id)).json()).Items, lib = views.find(v => v.Name == 'Games'); if (!lib) return fail('Your account cannot see the games yet. Ask Adnan to turn them on.', 'Back to Jellyfin', '/web/');
     PLAIN = `/web/#/books?topParentId=${lib.Id}&collectionType=books`; $('#plain').href = PLAIN;
@@ -194,9 +194,20 @@ async function sync() {
     for (const x of l.Items) { const it = byId.get(x.Id) || byKey.get((x.Path || '').split('/').slice(-2).join('/')); if (!it) continue; it.id = x.Id; byId.set(x.Id, it); mine.add(it); it.fav = x.UserData?.IsFavorite; it.last = x.UserData?.LastPlayedDate || ''; it.saves = []; }
     for (const x of s) byId.get(x.itemId)?.saves?.push(x);
     for (const x of t) { const it = byId.get(x.itemId); if (!it) continue; it.secs = x.seconds; const at = new Date(x.lastPlayedUtc); if (!isNaN(at)) it.last = at.toISOString(); }
-    known = true;
+    known = true; if (localStorage['arcade.alone']) { delete localStorage['arcade.alone']; if (S.f.w == HERE_NOW) wipe(); } Keep.send(me).then(n => n && toast(n == 1 ? 'Your save from offline play is on the server now.' : `${n} saves from offline play are on the server now.`)).catch(() => { });
     if (mine.size < items.length || S.f.w || /played|most/.test(S.f.o)) { items = items.filter(i => mine.has(i)); if (!S.focus) apply(true); else ui(); } else ui();
-  } catch (e) { if (e.status == 401) fail('Your Jellyfin sign-in has ended.', 'Sign in again', '/web/'); else toast('Jellyfin did not answer. Reload the page to try again.'); }
+  } catch (e) { if (e.status == 504 || !navigator.onLine) return noServer(); if (e.status == 401) fail('Your Jellyfin sign-in has ended.', 'Sign in again', '/web/'); else toast('Jellyfin did not answer. Reload the page to try again.'); }
+}
+
+/* ---------- games kept on this device (keep.js) ---------- */
+const kept = new Map(), HERE_NOW = 'On this device';
+async function look() {
+  if (SHOW) return; const l = await Keep.list().catch(() => []); kept.clear(); for (const m of l) kept.set(m.id, m);
+  const b = $('#kept'), n = l.filter(m => m.done).length; b.hidden = !l.length && !Keep.busy.size; b.textContent = Keep.busy.size ? 'Downloading' : n ? `Downloads (${n})` : 'Downloads';
+}
+async function noServer() {
+  alone = true; localStorage['arcade.alone'] = 1; await look(); const s = await Keep.saves(me).catch(() => []); for (const it of items) it.saves = []; for (const x of s) byId.get(x.itemId)?.saves.push(x);
+  if ([...kept.values()].some(m => m.done)) { S.f = { q: '', s: '', g: '', d: '', m: '', e: '', w: HERE_NOW, o: S.f.o }; $('#q').value = ''; apply(); toast('No connection. These are the games on this device.'); } else toast('No connection, and no games are kept on this device yet.');
 }
 
 /* ---------- state and filters ---------- */
@@ -205,7 +216,7 @@ const old = store.get('state', {}), S = { mode: old.mode || 'shelf', face: old.f
 let list = [], cur = 0, scroll = 0, scrollT = 0, vel = 0, slotsOf = [], rows = [], at0 = old.at;
 const save = () => store.set('state', { mode: S.mode, face: S.face, ring: S.ring, f: S.f, at: list[S.sel]?.g.key });
 const uniq = a => [...new Set(a.filter(Boolean))].sort(col.compare), dec = g => g.y ? g.y.slice(0, 3) + '0s' : '', most = a => { const c = {}; for (const x of a) if (x) c[x] = (c[x] || 0) + 1; return Object.keys(c).filter(k => c[k] > 2).sort(col.compare); };
-const FIL = { s: ['System', uniq(items.map(i => i.g.s)).sort((a, b) => rank(a) - rank(b)), i => [i.g.s]], g: ['Genre', uniq(items.flatMap(i => i.g.g)), i => i.g.g], d: ['Years', uniq(items.map(i => dec(i.g))), i => [dec(i.g)]], m: ['Maker', most(items.map(i => i.g.m)), i => [i.g.m]], e: ['Age rating', uniq(items.map(i => i.g.e)), i => [i.g.e]], w: ['My games', ['Recently played', 'Most played', 'Favourites', 'With a save'], i => [i.last && 'Recently played', i.secs && 'Most played', i.fav && 'Favourites', i.saves?.length && 'With a save']] };
+const FIL = { s: ['System', uniq(items.map(i => i.g.s)).sort((a, b) => rank(a) - rank(b)), i => [i.g.s]], g: ['Genre', uniq(items.flatMap(i => i.g.g)), i => i.g.g], d: ['Years', uniq(items.map(i => dec(i.g))), i => [dec(i.g)]], m: ['Maker', most(items.map(i => i.g.m)), i => [i.g.m]], e: ['Age rating', uniq(items.map(i => i.g.e)), i => [i.g.e]], w: ['My games', ['Recently played', 'Most played', 'Favourites', 'With a save', HERE_NOW], i => [kept.get(i.id)?.done && HERE_NOW, i.last && 'Recently played', i.secs && 'Most played', i.fav && 'Favourites', i.saves?.length && 'With a save']] };
 if (SHOW) { delete FIL.w; S.f.w = ''; if (/played|most/.test(S.f.o)) S.f.o = 'system'; }
 const ORDER = { system: (a, b) => rank(a.g.s) - rank(b.g.s) || col.compare(a.g.s, b.g.s) || col.compare(a.name, b.name), name: (a, b) => col.compare(a.name, b.name), year: (a, b) => (a.g.y || 9999) - (b.g.y || 9999) || col.compare(a.name, b.name), rating: (a, b) => b.g.r - a.g.r || col.compare(a.name, b.name), played: (a, b) => (b.last || '').localeCompare(a.last || '') || col.compare(a.name, b.name), most: (a, b) => (b.secs || 0) - (a.secs || 0) || col.compare(a.name, b.name) };
 // the two "played" filters bring their own order
@@ -424,22 +435,79 @@ function install() {
 }
 function ready() {
   if (HERE[S.focus.g.s]) return install();
+  if (alone && !kept.get(S.focus.id)?.done) { S.play = playT = 0; ui(); dirty = 3; return toast('This game is not on this device. Connect to play it.'); }
   const it = S.focus, sv = [...(it.saves || [])].sort((a, b) => b.lastModified.localeCompare(a.lastModified)); if (!sv.length) return launch();
   const when = d => new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) + ', ' + new Date(d).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
   $('#start').innerHTML = `<h2>${esc(it.g.t)}</h2><img alt="" hidden><div class="menu">${sv.map(s => `<button data-slot="${s.slot}">Continue from slot ${s.slot}<small>${esc(when(s.lastModified))}</small></button>`).join('')}<button data-slot="0">New game</button></div>`; $('#start').classList.add('on'); $('#start button').focus();
-  if (sv[0].hasScreenshot) api(`jellyemu/save-screenshot/${it.id}/${me.id}/${sv[0].slot}`).then(r => r.blob()).then(b => { const i = $('#start img'); if (i && b.type.startsWith('image')) { i.src = URL.createObjectURL(b); i.hidden = false; } }).catch(() => { });
+  if (sv[0].hasScreenshot && !alone) api(`jellyemu/save-screenshot/${it.id}/${me.id}/${sv[0].slot}`).then(r => r.blob()).then(b => { const i = $('#start img'); if (i && b.type.startsWith('image')) { i.src = URL.createObjectURL(b); i.hidden = false; } }).catch(() => { });
 }
 async function favourite() { const it = S.focus; if (SHOW || !it?.id) return; it.fav = !it.fav; sfx(it.fav ? 'fav' : 'sw'); ui(); if (it.fav) burst($('#info .fav'), ['#f2c230', '#fff'], 12); try { await api(`UserFavoriteItems/${it.id}?userId=${me.id}`, { method: it.fav ? 'POST' : 'DELETE' }); } catch { it.fav = !it.fav; ui(); toast('Jellyfin did not save that.'); } }
 const size = b => b < 1e6 ? Math.max(1, Math.round(b / 1e3)) + ' KB' : b < 1e9 ? Math.round(b / 1e6) + ' MB' : (b / 1e9).toFixed(1) + ' GB';
-/* the game file itself, to play in an emulator app on the phone or computer */
-const APPS = { PlayStation: 'DuckStation', PSP: 'PPSSPP' };
+// Download keeps the game in this app, with its emulator and saves: Play then works with no connection.
+// Only systems that do not run in a browser come as a file.
+const inApp = it => !HERE[it.g.s] && 'serviceWorker' in navigator, mine = it => { const m = kept.get(it.id); return m?.done && !m.auto; };
+const done = j => j.say || Math.floor(100 * j.done / (j.size || 1)) + '%', ofAll = j => j.say || `${size(j.done)} of ${size(j.size)}`;
+function takeText(it) {
+  const j = inApp(it) && Keep.busy.get(it.id), small = j ? done(j) : it.g.b ? size(it.g.b) : '';
+  return (j ? 'Downloading' : inApp(it) && mine(it) ? HERE_NOW : 'Download') + (small ? `<small>${small}</small>` : '');
+}
 async function download(quiet) {
   const it = S.focus; if (!it) return; if (!it.id) return toast('Still connecting to Jellyfin. Try again in a moment.');
+  if (inApp(it)) {
+    if (Keep.busy.has(it.id) || mine(it)) return shelfBox(); if (alone) return toast('No connection. Try again when you are back on the server.');
+    sfx('sw'); return keepIt(it);
+  }
   // inside the Jellyfin app: its own downloader
   if (window.NativeInterface?.downloadFiles) { NativeInterface.downloadFiles(JSON.stringify([{ itemId: it.id }])); return toast(`Downloading ${it.g.t}. The app shows it in your notifications.`); }
-  const url = await near.link(`/Items/${it.id}/Download?ApiKey=${encodeURIComponent(me.token)}`), a = document.createElement('a'); a.href = url; a.download = ''; document.body.append(a); a.click(); a.remove(); sfx('sw'); if (quiet) return; const h = HERE[it.g.s];
-  if (h) return toast(`Downloading ${it.g.t}. Open the file with ${mobile ? h.phone || h.pc + ' on a computer' : h.pc}.`);
-  toast(`Downloading ${it.g.t}. Open the file with ${APPS[it.g.s] ? APPS[it.g.s] + ' or ' : ''}RetroArch${/Android/.test(navigator.userAgent) ? ' or Lemuroid' : ''} to play without the server.`);
+  const url = await near.link(`/Items/${it.id}/Download?ApiKey=${encodeURIComponent(me.token)}`), a = document.createElement('a'); a.href = url; a.download = ''; document.body.append(a); a.click(); a.remove(); sfx('sw');
+  const h = HERE[it.g.s]; if (!quiet) toast(`Downloading ${it.g.t}.${h ? ` Open the file with ${mobile ? h.phone || h.pc + ' on a computer' : h.pc}.` : ''}`);
+}
+const CLIP = { PlayStation: 'playstation', PSP: 'psp', N64: 'n64', SNES: 'snes', 'Mega Drive': 'mega-drive', 'Game Boy Color': 'game-boy-color', 'Game Boy Advance': 'game-boy-advance' };
+async function keepIt(it) {
+  try { const m = await Keep.add({ id: it.id, title: it.g.t, system: it.g.s, size: it.g.b, clip: CLIP[it.g.s], cover: it.g.c && '/arcade/' + url(it.g, it.g.c == 2 ? 'png' : 'jpg'), info: '/arcade/' + url(it.g, 'nfo') }, me); if (m) toast(`${it.g.t} is on this device. Play works without a connection now.`); }
+  catch (e) { toast(/fetch|connection|server did/i.test(e.message) ? 'The connection broke. Open Downloads to continue.' : e.message); }
+}
+/* what is on this device: play it, delete it */
+const CORE = { mgba: 'Game Boy Advance', gambatte: 'Game Boy Color', genesis_plus_gx: 'Mega Drive', snes9x: 'SNES', mupen64plus_next: 'N64', pcsx_rearmed: 'PlayStation', ppsspp: 'PSP' };
+async function shelfBox() {
+  const [l, c, o, f] = await Promise.all([Keep.list(), Keep.cores(), Keep.old(), Keep.free()]), D = $('#box');
+  const row = (a, b, ...btn) => `<li><div><b>${esc(a)}</b><span>${b}</span></div>${btn.join('')}</li>`;
+  const soon = [...Keep.busy.keys()].filter(id => !l.some(m => m.id == id)).map(id => ({ id, done: false }));
+  const game = m => {
+    const it = byId.get(m.id), j = Keep.busy.get(m.id), state = j ? `<i data-now="${m.id}">${ofAll(j)}</i>` : m.done ? size(m.size) + (m.auto ? ', kept after you played it' : '') : `stopped at ${size(m.got || 0)} of ${size(m.size)}`;
+    return row(it?.g.t || m.title, `${esc(it?.g.s || m.system)}, ${state}`, m.done ? `<button class="btn yes" data-play="${m.id}">Play</button>` : j ? '' : `<button class="btn yes" data-more="${m.id}">Continue</button>`, j ? `<button class="btn" data-stop="${m.id}">Stop</button>` : `<button class="btn" data-del="${m.id}">Delete</button>`);
+  };
+  const emu = ([k, b]) => { const n = l.filter(m => m.core == k).length; return row(`${CORE[k] || k} emulator`, `${size(b)}, ${n ? `used by ${n == 1 ? '1 game' : n + ' games'} here` : 'not used by any game here'}`, `<button class="btn" data-core="${k}"${n ? ' data-used="1"' : ''}>Delete</button>`); };
+  D.innerHTML = `<header><h2 id="boxt">On this device</h2><button class="btn" data-a="shut">Close</button></header>
+<p>${l.some(m => m.done) ? 'These games play without a connection.' : 'No game is kept here yet. Take one off the shelf and press Download.'}${f ? ` Storage used: ${size(f.used)}. Free: ${size(f.free)}.` : ''}</p>
+<ul>${[...soon, ...l].map(game).join('')}</ul>
+${Object.keys(c).length ? `<h3>Emulators</h3><ul>${Object.entries(c).map(emu).join('')}</ul>` : ''}
+${o?.length ? `<h3>Left by the old player</h3><ul>${row(o.length == 1 ? '1 game' : o.length + ' games', 'played before Downloads existed', '<button class="btn" data-old="1">Delete</button>')}</ul>` : ''}`;
+  if (!D.open) D.showModal();
+}
+async function keepNews() {
+  for (const e of $$('#box [data-now]')) { const j = Keep.busy.get(e.dataset.now); if (j) e.textContent = ofAll(j); }
+  const b = $('#info .take'); if (b && S.focus) b.innerHTML = takeText(S.focus);
+  if (Keep.busy.size && Keep.busy.size == look.n) return; look.n = Keep.busy.size; await look(); if ($('#box').open) shelfBox(); ui();
+}
+function startKeep() {
+  // the connection is back: load the whole collection again, unless a game is being looked at
+  const back = async () => { if (!alone || document.hidden || S.focus || $('#box').open) return; const r = await fetch('games.json', { method: 'GET', cache: 'no-cache' }).catch(() => 0); if (r?.ok && r.headers.get('x-keep') != 'device') location.reload(); };
+  addEventListener('online', back); document.addEventListener('visibilitychange', back);
+  Keep.start(); setTimeout(() => Keep.shell().catch(() => { }), 4000); addEventListener('keep', () => { clearTimeout(look.t); look.t = setTimeout(keepNews, 150); });
+  // ?keep=<id>: the Download button on Jellyfin's own page of a game leads here
+  look().then(() => {
+    const k = new URLSearchParams(location.search).get('keep'); if (S.f.w == HERE_NOW) apply(true); if (!k) return; history.replaceState(0, '', '/arcade/');
+    if (!list.some(x => x.id == k)) wipe(); const n = list.findIndex(x => x.id == k); if (n >= 0) { jump(n); take(n); download(); }
+  });
+  $('#box').addEventListener('click', async e => {
+    if (e.target == e.currentTarget) return e.currentTarget.close(); const b = e.target.closest('button'), d = b?.dataset; if (!d) return; e.stopPropagation(); sfx('sw');
+    if (d.a == 'shut') return $('#box').close(); if (d.play) { save(); location.href = `/jellyemu/play/${d.play}?userId=${me.id}`; return; }
+    if (d.stop) return Keep.stop(d.stop); if (d.more) { const it = byId.get(d.more); if (it) keepIt(it); return setTimeout(shelfBox, 200); }
+    // deleting asks once more, on the button itself
+    if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = d.used ? 'Games need it. Delete?' : 'Delete it?'; return setTimeout(() => { if (b.isConnected) { b.classList.remove('sure'); b.textContent = 'Delete'; } }, 4000); }
+    b.disabled = true; if (d.del) await Keep.remove(d.del); else if (d.core) await Keep.dropCore(d.core); else if (d.old) await Keep.dropOld(); await look(); if (S.f.w == HERE_NOW) apply(); shelfBox();
+  });
 }
 function go(d) { if (S.focus) { ry += d * .5; dirty = 3; return; } const n = list.length; if (!n) return; S.keys = true; if (S.mode == 'susan') { vel = 0; S.goal = Math.round(S.goal ?? cur) + d; if (n <= 23) S.goal = clamp(S.goal, 0, n - 1); } else { S.sel = clamp(S.sel + d, 0, n - 1); seeSel(); sfx('tick'); } dirty = 3; }
 function seeSel() { const s = slotsOf[S.sel]; if (s) { const y = s.y + .85; if (y > scrollT + view.h / 2 - 1.5) scrollT = y - view.h / 2 + 1.5; if (y < scrollT - view.h / 2 + 1.4) scrollT = y + view.h / 2 - 1.4; if (!s.row) scrollT = view.top; scrollT = clamp(scrollT, view.bot, view.top); } S.hover = null; tip(); }
@@ -514,7 +582,7 @@ function ui() {
   const F = S.focus, I = $('#info'); I.classList.toggle('on', !!F && !S.play);
   if (F && !S.play) {
     const g = F.g, line = [g.e && !/^Not/.test(g.e) ? 'Rated ' + g.e.replace(/^.* - /, '') : '', +g.r ? (+g.r).toFixed(1) + ' out of 10' : '', F.secs ? 'played for ' + played(F.secs) : '', F.saves?.length ? F.saves.length + (F.saves.length == 1 ? ' save' : ' saves') : ''].filter(Boolean).join(', ');
-    I.innerHTML = `<h2>${esc(g.t)}</h2><p class="m">${esc([g.s, g.y, g.m].filter(Boolean).join(', '))}</p><p class="d">${esc(g.d || '')}</p><p class="m">${g.g.map(x => `<button class="tag" data-g="${esc(x)}">${esc(x)}</button>`).join('')}</p><p class="m">${esc(line)}</p>${SHOW ? '' : `<div class="more"><button class="tag fav" data-a="fav">${F.fav ? '★ Favourite' : '☆ Add to favourites'}</button></div>`}<div class="b"><button class="go" data-a="play">${!SHOW ? 'Play' : !F.k.lid ? 'Turn around' : S.peek ? 'Close case' : 'Open case'}</button><button class="note" data-a="back">Put back</button>${SHOW ? '' : `<button class="take" data-a="save">Download${g.b ? `<small>${size(g.b)}</small>` : ''}</button>`}</div>`;
+    I.innerHTML = `<h2>${esc(g.t)}</h2><p class="m">${esc([g.s, g.y, g.m].filter(Boolean).join(', '))}</p><p class="d">${esc(g.d || '')}</p><p class="m">${g.g.map(x => `<button class="tag" data-g="${esc(x)}">${esc(x)}</button>`).join('')}</p><p class="m">${esc(line)}</p>${SHOW ? '' : `<div class="more"><button class="tag fav" data-a="fav">${F.fav ? '★ Favourite' : '☆ Add to favourites'}</button></div>`}<div class="b"><button class="go" data-a="play">${!SHOW ? 'Play' : !F.k.lid ? 'Turn around' : S.peek ? 'Close case' : 'Open case'}</button><button class="note" data-a="back">Put back</button>${SHOW ? '' : `<button class="take" data-a="save">${takeText(F)}</button>`}</div>`;
   }
   if (F && !S.play) room = clamp((innerHeight - 14 - I.offsetHeight) / innerHeight, .25, .6);
   tip(); caption(); railSet();
@@ -529,13 +597,14 @@ document.addEventListener('click', e => {
   if (d.mode) { if (d.mode == S.mode) return; S.mode = d.mode; S.focus = null; S.play = 0; cur = S.goal = S.sel; for (const i of built) i.fresh = true; sfx('sw'); layout(); ui(); save(); }
   else if (d.view) { S.mode == 'shelf' ? S.face = d.view : S.ring = d.view; for (const i of live) i.back = true; sfx('sw'); layout(); ui(); save(); }
   else if (d.a == 'play') play(); else if (d.a == 'back') put(); else if (d.a == 'fav') favourite(); else if (d.a == 'save') download(); else if (d.g) wipe(d.g); else if (d.slot) launch(+d.slot);
-  else if (b.id == 'clear') wipe(); else if (b.id == 'more') $('#filters').classList.toggle('on'); else if (b.id == 'tab') bar(!isOpen);
+  else if (b.id == 'kept') shelfBox(); else if (b.id == 'clear') wipe(); else if (b.id == 'more') $('#filters').classList.toggle('on'); else if (b.id == 'tab') bar(!isOpen);
   else if (b.id == 'mute') { mute = !mute; store.set('mute', mute); ui(); sfx('sw'); }
   if (e.detail && !d.slot) b.blur();
 });
 let over; document.addEventListener('pointerover', e => { if (e.pointerType != 'mouse') return; const b = e.target.closest?.('.b button'); hopT = b?.matches('.go') && !S.play ? 1 : 0; if (b != over && (over = b)) sfx(b.matches('.go') ? 'over' : 'over2'); });
 document.addEventListener('pointerdown', e => { if (e.target.closest?.('.b button')) { sfx('press'); buzz(8, .2); hopT = -.6; dirty = 3; } });
 addEventListener('resize', () => { resize(); ui(); });
+if (!SHOW) startKeep();
 addEventListener('pageshow', e => { if (e.persisted) { $('#start').classList.remove('on'); S.play = playT = 0; dirty = 3; ui(); sync(); } });
 
 /* ---------- start ---------- */
