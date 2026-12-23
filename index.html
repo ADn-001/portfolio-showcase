@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en" data-view="show">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10307a">
+<title>Adnan's Retro game collection</title>
+<link rel="icon" href="logo.svg?v=bdc048cda6">
+<link rel="preload" href="jersey15.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="anton.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=bdc048cda6">
+<meta name="description" content="A 3D shelf of my retro game collection: take a game off the shelf, turn it around and open the case.">
+<meta property="og:title" content="Adnan&#x27;s Retro game collection">
+<meta property="og:description" content="A 3D shelf of my retro game collection: take a game off the shelf, turn it around and open the case.">
+<meta property="og:image" content="https://retrocade.duckdns.org/app-512.png">
+</head>
+<body>
+<div id="stage">
+  <canvas id="gl" aria-label="The game collection"></canvas>
+  <div id="tip"></div>
+  <div id="cap"><h2></h2><p></p></div>
+  <div id="none" hidden>No games match</div>
+  <input id="rail" type="range" min="0" max="1000" step="0.1" value="0" aria-label="Move through the collection" hidden>
+  <output id="bubble"></output>
+
+  <header id="bar">
+    <div class="sign">
+      <svg id="logo" class="nes" viewBox="0 0 26 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#14101f" d="M0 0h26v11h-26z"/><path fill="#ffd23f" d="M1 1h24v1h-24z"/><path fill="#e63946" d="M1 2h24v1h-24z"/><path class="du" fill="#fff" d="M5 4h2v1h-2zM5 5h2v1h-2z"/><path class="dd" fill="#fff" d="M5 8h2v1h-2zM5 9h2v1h-2z"/><path class="dl" fill="#fff" d="M3 6h2v1h-2zM3 7h2v1h-2z"/><path class="dr" fill="#fff" d="M7 6h2v1h-2zM7 7h2v1h-2z"/><path fill="#b8b8c4" d="M5 6h2v1h-2zM5 7h2v1h-2zM10 7h2v1h-2zM10 8h2v1h-2z"/><path class="ps" fill="#b8b8c4" d="M13 7h2v1h-2zM13 8h2v1h-2z"/><path class="pb" fill="#e63946" d="M17 5h2v1h-2zM16 6h1v1h-1zM18 6h2v1h-2zM16 7h4v1h-4zM17 8h2v1h-2z"/><path class="pa" fill="#e63946" d="M22 5h2v1h-2zM21 6h1v1h-1zM23 6h2v1h-2zM21 7h4v1h-4zM22 8h2v1h-2z"/><path fill="#fff" d="M17 6h1v1h-1zM22 6h1v1h-1z"/></svg>
+      <h1>Adnan's Retro game collection</h1>
+      <div class="side">
+        <button id="mute" class="btn">Sound on</button>
+      </div>
+      <button id="tab" class="btn" aria-expanded="true" aria-controls="tools"><span>Hide</span><i class="fuse"></i></button>
+    </div>
+    <div class="fold"><div class="tools" id="tools">
+      <input id="q" type="search" placeholder="Search games" aria-label="Search games">
+      <button id="more" class="btn">Filters</button>
+      <div id="filters"></div>
+      <span id="count"></span>
+      <button id="clear" class="link" hidden>Clear filters</button>
+      <div class="sws">
+        <div class="sw" id="mode" role="group" aria-label="Way to browse"></div>
+        <div class="sw" id="view" role="group" aria-label="How games are shown"></div>
+      </div>
+    </div></div>
+  </header>
+
+  <section id="info" aria-live="polite"></section>
+  <div id="start"></div>
+  <div id="toast" role="status"></div>
+  <div id="load">Loading games</div>
+</div>
+<script type="module" src="main.js?v=bdc048cda6"></script>
+</body>
+</html>

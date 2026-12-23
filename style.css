@@ -1,0 +1,156 @@
+@font-face { font-family: Jersey; src: url(jersey15.woff2) format('woff2'); font-display: swap }
+@font-face { font-family: Anton; src: url(anton.woff2) format('woff2'); font-display: swap }
+@font-face { font-family: Marker; src: url(marker.woff2) format('woff2'); font-display: swap }
+@property --glow { syntax: '<color>'; inherits: true; initial-value: #222 }
+
+:root { --blue: #10307a; --yellow: #ffd400; --cream: #fffdf2; --ink: #14120c; --red: #c1121f; --pixel: Jersey, 'Courier New', monospace; --sign: Anton, Impact, sans-serif; --pop: cubic-bezier(.3, 2.4, .5, 1) }
+* { box-sizing: border-box; margin: 0 }
+html, body { height: 100% }
+body { --glow: #222; background: #0b0b0c; color: #fff; font: 16px/1.5 system-ui, 'Segoe UI', sans-serif; overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; transition: --glow .7s }
+button, select, input { font: inherit; color: inherit }
+button { background: none; border: 0; cursor: pointer; padding: 0 }
+a { color: inherit }
+[hidden] { display: none !important }
+:focus-visible { outline: 3px solid #fff; outline-offset: 2px }
+h1, h2 { font-family: var(--pixel); font-weight: 400; line-height: .95 }
+
+#stage { position: fixed; inset: 0; background: radial-gradient(120% 90% at 50% 42%, var(--glow), #08080a 78%) }
+body[data-mode=shelf] #stage { background: #1a1310 }
+#gl { display: block; width: 100%; height: 100%; touch-action: none; opacity: 0; transition: opacity .5s }
+.ready #gl { opacity: 1 }
+#load { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px; font: 36px/1.1 var(--pixel); background: #1a1310; z-index: 20 }
+#load a { display: inline-block; margin-top: 24px; padding: 12px 28px; background: var(--yellow); color: var(--blue); font: 24px/1.2 var(--sign); text-decoration: none }
+
+/* toolbar: the sign of a rental store. It folds down to a slim bar */
+#bar { position: absolute; inset: 0 0 auto; z-index: 5; padding: 10px max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left)); background: repeating-linear-gradient(#0000 0 30px, #ffffff0d 30px 31px), var(--blue); border-bottom: 8px solid var(--yellow); box-shadow: 0 4px 0 #14120c, 0 14px 26px #0009; transition: padding .3s }
+.shut #bar { padding-top: 6px; padding-bottom: 6px; cursor: pointer }
+.still #bar, .still #bar * { transition: none !important }
+.sign { display: flex; align-items: center; gap: 12px }
+#logo { height: 44px; flex: none; transition: height .3s }
+.shut #logo { height: 30px }
+h1 { font: 28px/1.35 var(--sign); letter-spacing: .03em; color: var(--blue); background: var(--yellow); padding: 4px 18px; rotate: -1.5deg; box-shadow: 4px 4px 0 #0007; white-space: nowrap; margin-right: auto; transition: font-size .3s, padding .3s }
+.shut h1 { font-size: 15px; padding: 3px 14px }
+.nes .lit { fill: var(--yellow) !important }
+.side { display: flex; align-items: center; gap: 18px }
+.shut .side { display: none }
+
+.btn, #q, select, .sw { height: 40px; border: 0; border-radius: 2px; background-color: var(--cream); color: var(--ink); font: 14px/1 var(--sign); letter-spacing: .02em; box-shadow: 3px 3px 0 #0008; flex: none; transition: translate .2s var(--pop), scale .2s var(--pop), background-color .15s }
+.btn { padding: 0 13px; white-space: nowrap }
+.side .btn, #tab { height: 36px }
+#tab { position: relative; overflow: hidden; min-width: 74px }
+#tab span::before { content: ""; display: inline-block; margin-right: 7px; border: 5px solid #0000; border-top: 0; border-bottom: 8px solid; vertical-align: 1px; transition: rotate .3s }
+.shut #tab span::before { rotate: 180deg }
+.fuse { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--yellow); transform: scaleX(0); transform-origin: 0 50% }
+.burn .fuse { animation: fuse 7s linear }
+@keyframes fuse { from { transform: scaleX(1) } to { transform: scaleX(0) } }
+@media (hover: hover) { .btn:hover, select:hover { translate: 0 -3px } }
+.btn:active, .sw button:active { scale: .92 }
+
+.fold { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .3s, visibility 0s }
+.shut .fold { grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .3s, visibility 0s .3s }
+.tools { overflow: hidden; min-height: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 -6px -4px; padding: 0 6px; }
+.tools::before, .tools::after { content: ""; width: 100%; height: 0 }
+.tools::before { margin-top: 2px } .tools::after { margin-bottom: -4px; order: 20 }
+#q { width: 146px; padding: 0 12px; -webkit-user-select: text; user-select: text }
+#q::placeholder { color: #5f5b50; opacity: 1 }
+select { -webkit-appearance: none; appearance: none; field-sizing: content; max-width: 170px; padding: 0 27px 0 10px; cursor: pointer; text-overflow: ellipsis; background: var(--cream) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath fill='none' stroke='%2314120c' stroke-width='2.4' d='M1.500 1.500 6 6l4.500-4.500'/%3E%3C/svg%3E") no-repeat right 9px center / 11px 7px }
+select.set { background-color: var(--yellow) }
+option { background: #fff; color: #111; font: 16px system-ui, sans-serif }
+#filters { display: flex; gap: 8px; flex-wrap: wrap }
+#count, .link { font: 16px/1 var(--sign); letter-spacing: .02em; color: #fff; white-space: nowrap }
+.link { min-height: 36px; display: inline-flex; align-items: center; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px }
+.link:hover { color: var(--yellow) }
+.sws { margin-left: auto; display: flex; gap: 8px }
+.sw { display: flex; overflow: hidden }
+.sw button { padding: 0 13px; font: 14px/1 var(--sign); letter-spacing: .02em; color: var(--ink); white-space: nowrap; transition: background .15s, scale .2s var(--pop) }
+.sw [aria-pressed=true] { background: var(--yellow) }
+#more { display: none }
+
+/* a way through thousands of games */
+#rail { -webkit-appearance: none; appearance: none; position: absolute; z-index: 3; margin: 0; background: none; cursor: grab; touch-action: none }
+#rail::-webkit-slider-runnable-track { background: #0d0a08cc; border: 2px solid var(--blue) }
+#rail::-moz-range-track { background: #0d0a08cc; border: 2px solid var(--blue) }
+#rail::-webkit-slider-thumb { -webkit-appearance: none; background: var(--yellow); border: 3px solid var(--blue); border-radius: 2px }
+#rail::-moz-range-thumb { background: var(--yellow); border: 3px solid var(--blue); border-radius: 2px }
+[data-mode=shelf] #rail { writing-mode: vertical-lr; right: 4px; top: calc(var(--bar, 142px) + 30px); bottom: 24px; width: 34px; height: auto }
+[data-mode=shelf] #rail::-webkit-slider-runnable-track { width: 14px }
+[data-mode=shelf] #rail::-webkit-slider-thumb { width: 28px; height: 38px; margin-left: -9px }
+[data-mode=shelf] #rail::-moz-range-thumb { width: 22px; height: 32px }
+[data-mode=susan] #rail { left: 50%; bottom: 14px; width: min(560px, 76vw); height: 34px; transform: translateX(-50%) }
+[data-mode=susan] #rail::-webkit-slider-runnable-track { height: 14px }
+[data-mode=susan] #rail::-webkit-slider-thumb { width: 38px; height: 28px; margin-top: -9px }
+[data-mode=susan] #rail::-moz-range-thumb { width: 32px; height: 22px }
+.held #rail { opacity: 0; pointer-events: none }
+#bubble { --v: 0; position: absolute; z-index: 6; padding: 9px 16px 11px; font: 24px/1.1 var(--sign); background: var(--yellow); color: var(--blue); box-shadow: 4px 4px 0 #0008; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .15s }
+#bubble.on { opacity: 1 }
+[data-mode=shelf] #bubble { right: 48px; top: calc(30px + (100% - 100px) * var(--v)) }
+[data-mode=susan] #bubble { bottom: 58px; left: 50%; translate: -50% 0 }
+
+#tip { position: absolute; left: 0; right: 0; bottom: 18px; text-align: center; font: 34px/1 var(--pixel); text-shadow: 0 2px 0 #000, 0 0 14px #000; pointer-events: none }
+#cap { position: absolute; left: 0; right: 0; bottom: 64px; text-align: center; pointer-events: none; opacity: 0; transition: opacity .25s; padding: 0 16px }
+#cap.on { opacity: 1 }
+#cap h2 { font-size: clamp(32px, 5.8vh, 56px); text-shadow: 0 3px 0 #000a }
+#cap p { color: #dcdde2; margin-top: 5px }
+#none { position: absolute; inset: 42% 0 auto; text-align: center; font: 38px var(--pixel) }
+
+#info { position: absolute; z-index: 2; left: 54%; top: 50%; width: min(480px, 42vw); transform: translate(30px, -50%); opacity: 0; pointer-events: none; transition: .3s; visibility: hidden }
+#info.on { opacity: 1; transform: translate(0, -50%); pointer-events: auto; visibility: visible }
+#info h2 { font-size: clamp(38px, 7vh, 66px) }
+#info p { margin-top: 11px }
+#info p:empty { display: none }
+#info .m { color: #c9cad1 }
+#info .d { display: -webkit-box; -webkit-line-clamp: 7; -webkit-box-orient: vertical; overflow: hidden }
+.tag { text-decoration: underline; text-underline-offset: 4px; margin-right: 16px; min-height: 32px; color: #fff }
+.fav { display: block; margin-top: 8px; text-decoration: none; color: #ffd257; min-height: 40px }
+.fav:hover { text-decoration: underline }
+
+.more { display: flex; flex-wrap: wrap; gap: 0 22px; margin-top: 8px }
+.more .tag { margin: 0; min-height: 40px }
+
+/* Play is a ticket, Put back a hand-written note, Download a shelf label */
+.b { display: flex; align-items: center; gap: 26px; margin-top: 16px }
+.b button { position: relative; transition: translate .2s var(--pop), scale .2s var(--pop), rotate .2s }
+.go { height: 74px; padding: 0 54px; font: 36px/1 var(--sign); color: var(--blue); background: radial-gradient(circle at 0 50%, #0000 13px, var(--yellow) 14px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, #0000 13px, var(--yellow) 14px) right / 51% 100% no-repeat; filter: drop-shadow(0 6px 0 #9b7d00) }
+.note { height: 56px; padding: 0 18px; font: 20px/1 Marker, cursive; background: var(--cream); color: var(--red); rotate: 4deg; box-shadow: 4px 5px 0 #0009 }
+.take { height: 56px; padding: 0 16px; font: 19px/1.1 var(--sign); background: var(--blue); color: #fff; rotate: -3deg; box-shadow: inset 0 0 0 3px var(--yellow), 4px 5px 0 #0009; white-space: nowrap }
+.take small { display: block; margin-top: 2px; font: 13px/1.2 Jost, system-ui, sans-serif; color: var(--cream) }
+@media (hover: hover) { .b button:hover { translate: 0 -4px; scale: 1.07; animation: wig .35s } }
+.b button:active, .b .down { translate: 0 7px; scale: 1.08 .86; animation: none }
+@keyframes wig { 25% { rotate: -4deg } 75% { rotate: 4deg } }
+.shake { animation: shake .32s }
+@keyframes shake { 20% { transform: translate(-5px, 3px) } 45% { transform: translate(5px, -3px) } 70% { transform: translate(-3px, 2px) } }
+.px { position: fixed; z-index: 30; pointer-events: none }
+
+#start { position: absolute; inset: 0; z-index: 10; display: grid; place-content: center; justify-items: center; gap: 18px; background: #08080aee; opacity: 0; visibility: hidden; transition: opacity .3s; text-align: center; padding: 20px }
+#start.on { opacity: 1; visibility: visible }
+#start h2 { font-size: clamp(40px, 8vh, 76px); max-width: 18ch }
+#start img { max-width: min(380px, 80vw); max-height: 34vh; image-rendering: pixelated; border: 6px solid #c9c4bb }
+.menu { display: grid; gap: 6px; max-height: 40vh; overflow: auto }
+.menu button { font: 36px/1 var(--pixel); padding: 12px 28px; min-width: min(380px, 84vw) }
+.menu small { display: block; font-size: 22px; opacity: .8; margin-top: 4px }
+.menu button:hover { background: #2a2320 }
+.menu button:focus { background: var(--yellow); color: var(--blue); outline: 0 }
+#toast { position: absolute; z-index: 15; left: 50%; top: 76px; translate: -50% 0; padding: 12px 20px; width: max-content; max-width: min(520px, 92vw); background: var(--cream); color: var(--ink); border-radius: 2px; box-shadow: 4px 4px 0 #0008; font: 16px/1.4 system-ui, 'Segoe UI', sans-serif; opacity: 0; transition: opacity .2s; pointer-events: none; text-align: center }
+#toast.on { opacity: 1 }
+
+@media (max-width: 1400px) { .btn, #q, select, .sw, .sw button { font-size: 13px } #q { width: 124px } select { padding: 0 22px 0 8px; background-position: right 6px center; max-width: 128px } .tools, #filters, .sws { gap: 7px } .sw button { padding: 0 10px } .btn { padding: 0 11px } #count, .link { font-size: 15px } }
+@media (max-width: 1000px) { h1 { font-size: 21px } #logo { height: 38px } .b { gap: 12px } .b button { white-space: nowrap } .go { height: 62px; padding: 0 26px; font-size: 28px } .note, .take { height: 50px; padding: 0 10px; font-size: 16px } }
+@media (max-width: 799px) {
+  #bar { padding: 9px 12px 11px }
+  .sign { flex-wrap: wrap; gap: 9px 10px } #logo, .shut #logo { height: clamp(18px, 6vw, 30px) } #tab { min-width: 0 } h1 { font-size: clamp(11.5px, 3.6vw, 19px) !important; padding: 4px 9px !important }
+  .side { order: 5; width: 100% } .side .btn { margin-left: auto } .side .link { font-size: 16px }
+  #q { flex: 1; width: 0; min-width: 110px; font-size: 16px } #more { display: block }
+  #filters { display: none; order: 9; width: 100% } #filters.on { display: grid; grid-template-columns: 1fr 1fr } #filters select { max-width: none; width: 100% }
+  .sws { margin: 0; order: 5; flex: 1 1 auto } .sw { flex: 1 1 auto } .sw button { flex: 1 1 auto; padding: 0 9px } #count { order: 6 } #clear { order: 7 }
+  [data-mode=shelf] #rail { right: 0 }
+  #info { left: 18px; right: 18px; top: auto; bottom: max(14px, env(safe-area-inset-bottom)); width: auto; transform: translateY(20px) } #info.on { transform: none }
+  #info h2 { font-size: 34px } #info p { margin-top: 6px; font-size: 15px } #info .d { -webkit-line-clamp: 3 } .more { margin-top: 2px }
+  .b { margin: 6px 0 8px; gap: 14px } .go { height: 66px; font-size: 32px; flex: 0 1 190px; padding: 0 20px } .note { height: 50px; font-size: 17px; padding: 0 11px; white-space: nowrap } .take { height: 52px; font-size: 17px; padding: 0 11px }
+  #tip { font-size: 26px }
+}
+@media (max-height: 640px) and (min-width: 800px) { #info .d { -webkit-line-clamp: 3 } .go { height: 58px; font-size: 28px } .note, .take { height: 48px } #info h2 { font-size: 36px } #info p { margin-top: 6px } .b { margin-top: 8px } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important } }
+.here { max-width: min(560px, 88vw); font: 400 18px/1.5 Jost, system-ui, sans-serif; text-align: left }
+.here p { margin: 0 0 12px }
+.here ol { margin: 0 0 14px; padding-left: 1.4em }
+.here li { margin: 6px 0 }
