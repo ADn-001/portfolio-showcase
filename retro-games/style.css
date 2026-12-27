@@ -210,3 +210,6 @@ option { background: #fff; color: #111; font: 16px system-ui, sans-serif }
 #box .yes { background: var(--yellow) }
 #box .sure { background: #ffb3b0 }
 @media (max-width: 520px) { #box { padding: 0 14px 14px } #box li { flex-wrap: wrap } #box li div { flex-basis: 100% } }
+/* the public showcase only: who to write to */
+#mail:popover-open { display: block; position: fixed; inset: 0; margin: auto; width: min(460px, 92vw); height: max-content; padding: 20px 22px }
+#mail::backdrop { background: #0009 } #mail h3 { font: 24px/1.2 var(--sign); color: var(--yellow); margin: 0 0 10px } #mail p { font-size: 18px; line-height: 1.45; margin: 0 0 12px } #mail a { color: #fff; overflow-wrap: anywhere }

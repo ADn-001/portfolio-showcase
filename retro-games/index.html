@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#10307a">
 <title>Adnan's Retro game collection</title>
-<link rel="icon" href="logo.svg?v=45461881fb">
+<link rel="icon" href="logo.svg?v=b847151513">
 <link rel="preload" href="jersey15.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="anton.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=45461881fb">
+<link rel="stylesheet" href="style.css?v=b847151513">
 <meta name="description" content="A 3D shelf of my retro game collection: take a game off the shelf, turn it around and open the case.">
 <meta property="og:title" content="Adnan&#x27;s Retro game collection">
 <meta property="og:description" content="A 3D shelf of my retro game collection: take a game off the shelf, turn it around and open the case.">
@@ -29,6 +29,7 @@
       <h1>Adnan's Retro game collection</h1>
       <div class="side">
         <button id="tunes" class="btn" aria-expanded="false" aria-controls="radio" hidden>Music</button>
+        <button class="link" popovertarget="mail">Contact</button>
         <button id="mute" class="btn">Sound on</button>
       </div>
       <button id="tab" class="btn" aria-expanded="true" aria-controls="tools"><span>Hide</span><i class="fuse"></i></button>
@@ -50,10 +51,14 @@
   <div id="start"></div>
   <div id="radio" class="card" role="group" aria-label="Store music"></div>
   <div id="pick" class="card"></div>
+  <div id="mail" popover class="card"><h3>Contact</h3><p>This is a private project by Adnan Shelim, shown as a portfolio piece. It is not for sale and earns nothing.</p>
+<p>For questions, or to have a song, a picture or the whole site taken down, write to <a href="mailto:AdnanmohammedShelim@gmail.com">AdnanmohammedShelim@gmail.com</a>.</p><button class="btn" popovertarget="mail" popovertargetaction="hide">Close</button></div>
   <div id="toast" role="status"></div>
   <div id="load">Loading games</div>
 </div>
-<script src="gamepad.js?v=45461881fb"></script>
-<script type="module" src="main.js?v=45461881fb"></script>
+<script src="gamepad.js?v=b847151513"></script>
+<script src="radio.js?v=b847151513"></script>
+<script src="tube.js?v=b847151513"></script>
+<script type="module" src="main.js?v=b847151513"></script>
 </body>
 </html>

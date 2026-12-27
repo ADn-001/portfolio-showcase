@@ -432,7 +432,7 @@ const buzz = (ms, f = .5) => { if (navigator.userActivation?.hasBeenActive) navi
 function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e.t); e.t = setTimeout(() => e.classList.remove('on'), 4200); }
 
 /* ---------- the video behind the game in hand (film.js); it lies under the canvas, and the room fades away over it ---------- */
-const reel = window.film && !SHOW && !calm ? { k: 0, was: false, it: null, box: Object.assign(document.createElement('div'), { id: 'film' }) } : null;
+const reel = window.film && !calm ? { k: 0, was: false, it: null, box: Object.assign(document.createElement('div'), { id: 'film' }) } : null;
 if (reel) { $('#stage').prepend(reel.box); reel.p = film.player(reel.box, () => { if (!reel.p.loud && reel.was) { reel.was = false; radio.play(true); } dirty = 3; ui(); }); }
 const veil = reel && new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ uniforms: { k: { value: 0 } }, vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'uniform float k;void main(){gl_FragColor=vec4(0.,0.,0.,k);}', transparent: true, depthTest: false, depthWrite: false, blending: T.CustomBlending, blendSrc: T.ZeroFactor, blendDst: T.OneMinusSrcAlphaFactor })), veils = new T.Scene(); if (veil) { veil.frustumCulled = false; veils.add(veil); }
 function roll(it, dt) { // true while the picture is fading
@@ -656,7 +656,7 @@ addEventListener('gamepadconnected', () => { if (!sessionStorage.padTold) { sess
 const KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', PageUp: 'pgup', PageDown: 'pgdn', Home: 'home', End: 'end', Enter: 'ok', ' ': 'ok', Escape: 'esc', Backspace: 'esc', f: 'fav', m: 'menu' };
 addEventListener('keydown', e => {
   const f = e.target.matches?.('input,select,option'); if (e.ctrlKey || e.metaKey || e.altKey || f && e.key != 'Escape' || (e.key == 'Enter' || e.key == ' ') && e.target.matches?.('button,a')) return;
-  const a = KEYS[e.key]; if (e.target.matches?.('option')) return; /* Escape closes an open list by itself */ if (a) { e.preventDefault(); if (f) return e.target.blur(); act(a); } else if (e.key == '/') { e.preventDefault(); bar(true); $('#q').focus(); }
+  if (document.querySelector('[popover]:popover-open')) return; const a = KEYS[e.key]; if (e.target.matches?.('option')) return; /* Escape closes an open list by itself */ if (a) { e.preventDefault(); if (f) return e.target.blur(); act(a); } else if (e.key == '/') { e.preventDefault(); bar(true); $('#q').focus(); }
 });
 const held = {}, ONCE = new Set(['ok', 'esc', 'menu', 'fav']);
 function pad(t) {
