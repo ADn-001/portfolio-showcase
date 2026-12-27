@@ -91,10 +91,23 @@ option { background: #fff; color: #111; font: 16px system-ui, sans-serif }
 #pick .at { background: var(--cream); color: var(--ink); outline-offset: -4px; outline-color: var(--red) !important; box-shadow: none }
 #pick.keys { width: min(430px, 96vw); padding: 10px } #pick.keys div { display: flex; gap: 5px; margin-top: 5px } #pick.keys button { justify-content: center; padding: 0 4px; min-height: 42px; background: #ffffff1c }
 #pick.keys .at { background: var(--cream) } #pick output { display: block; padding: 8px 10px; background: var(--cream); color: var(--ink); font: 18px/1.3 var(--sign); overflow-wrap: anywhere }
-#radio { padding: 14px 16px 16px; width: max-content; max-width: 94vw }
-#radio p { font-size: 15px; color: #d5dcf2 } #radio h3 { font: 21px/1.25 var(--sign); color: var(--yellow); letter-spacing: .02em; max-width: 380px; margin: 2px 0 12px; overflow-wrap: anywhere }
-#radio div { display: flex; gap: 8px } #radio button { display: grid; justify-items: center; align-content: center; gap: 5px; min-width: 76px; height: 58px; padding: 0 9px; background: var(--cream); color: var(--ink); font: 14px/1 var(--sign); letter-spacing: .02em; border-radius: 2px; box-shadow: 3px 3px 0 #0008 }
-#radio svg { width: 18px; height: 18px; fill: currentColor; stroke: currentColor; stroke-width: 1.4 } #radio button:hover { background: var(--yellow) }
+/* the music player: it stands on its own, without the card around it */
+#radio { width: 470px; height: 304px; border: 0; background: none; box-shadow: none; filter: drop-shadow(7px 9px 0 #0009) }
+#radio.away { display: block; pointer-events: none }
+.deck { position: relative; width: 100%; height: 100% } .deck > svg, .tape > svg, .vol > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible } .glass { pointer-events: none }
+.tape { position: absolute; left: 46px; top: 90px; width: 288px; height: 181px }
+.tape h3 { position: absolute; left: 7%; right: 7%; top: 8.500%; height: 27%; display: grid; place-items: center start; font: 400 20px/1.12 Marker, 'Segoe Print', cursive; color: #1b2a6b; overflow-wrap: anywhere }
+.tape h3 span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden }
+.reel { animation: reel 2.6s linear infinite paused; transform-box: fill-box; transform-origin: 50% 50% } #radio.on .deck.on .reel { animation-play-state: running }
+@keyframes reel { to { transform: rotate(-360deg) } }
+.key { position: absolute; display: grid; place-items: center; transition: translate .08s, filter .08s } .key svg { width: 15px; height: 15px; fill: currentColor; stroke: currentColor; stroke-width: 1.2; pointer-events: none }
+.key::after { content: ""; position: absolute; inset: -4px } @media (hover: hover) { .key:hover { filter: brightness(1.12) } }
+.key.play, .key.mute { top: 0; width: 52px; height: 24px; border-radius: 4px 4px 0 0; background: linear-gradient(#ffc07a 0 4px, #ff9a3d 4px, #ef7413 75%, #b04e04); color: #3a1c00; box-shadow: inset 1px 0 0 #ffd3a1, inset -1px 0 0 #a34600 }
+.key.play { left: 40px } .key.mute { left: 102px } .key.play.down, .key.mute.down { translate: 0 5px; height: 19px; filter: brightness(.86) } .key.play::after, .key.mute::after { inset: -12px -5px -8px }
+.key.prev, .key.next { left: 440px; width: 28px; height: 54px; border-radius: 0 6px 6px 0; background: linear-gradient(90deg, #0d0e10, #33373b 22%, #4a4f54 72%, #1d2023); color: #f4f1e6; box-shadow: inset 0 2px 0 #767d84, 0 4px 0 #0b0c0e }
+.key.prev { top: 44px } .key.next { top: 102px } .key.prev:active, .key.next:active { translate: -4px 0 } .key.prev::after, .key.next::after { inset: -2px -4px -2px -12px }
+.vol { position: absolute; left: 391px; top: 174px; width: 30px; height: 104px; touch-action: none } .vol input { position: absolute; inset: 0 -14px; width: 58px; height: 100%; margin: 0; opacity: 0; cursor: pointer; touch-action: none; writing-mode: vertical-lr; direction: rtl }
+.vol:has(:focus-visible), .vol:has(.at) { outline: 3px solid #fff; outline-offset: 3px } .vol:has(.at) { box-shadow: 0 0 0 3px var(--red) }
 #filters { display: flex; gap: 8px; flex-wrap: wrap }
 #count, .link { font: 16px/1 var(--sign); letter-spacing: .02em; color: #fff; white-space: nowrap }
 .link { min-height: 36px; display: inline-flex; align-items: center; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px }

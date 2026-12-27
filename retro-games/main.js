@@ -413,12 +413,13 @@ function resize() { const w = innerWidth, h = innerHeight, p = R.getPixelRatio()
 
 /* ---------- sound: short soft notes, made on the spot ---------- */
 let ac, mute = store.get('mute', false), lastTick = 0;
-const SND = { tick: [[1500, 0, .012, .03]], take: [[392, 0, .06, .1], [587, .06, .1, .1]], put: [[659, 0, .07, .1], [440, .07, .07, .1], [294, .14, .12, .1]], press: [[180, 0, .04, .16]], play: [[392, 0, .08, .13], [523, .08, .08, .13], [659, .16, .08, .13], [1047, .24, .28, .14]], sw: [[660, 0, .04, .09], [990, .04, .05, .09]], fav: [[880, 0, .06, .1], [1319, .06, .16, .1]], over: [[740, 0, .03, .05]], over2: [[550, 0, .03, .05]] };
+const SND = { tick: [[1500, 0, .012, .03]], take: [[392, 0, .06, .1], [587, .06, .1, .1]], put: [[659, 0, .07, .1], [440, .07, .07, .1], [294, .14, .12, .1]], press: [[180, 0, .04, .16]], play: [[392, 0, .08, .13], [523, .08, .08, .13], [659, .16, .08, .13], [1047, .24, .28, .14]], sw: [[660, 0, .04, .09], [990, .04, .05, .09]], fav: [[880, 0, .06, .1], [1319, .06, .16, .1]], over: [[740, 0, .03, .05]], over2: [[550, 0, .03, .05]], tape: [[150, 0, .05, .2], [95, .02, .08, .22], [1900, 0, .012, .03]] };
 function sfx(n) {
   if (mute || !navigator.userActivation?.hasBeenActive) return; const t0 = performance.now(); if (n == 'tick') { if (t0 - lastTick < 45) return; lastTick = t0; }
   ac ??= new AudioContext; ac.resume();
   for (const [f, at, len, vol] of SND[n]) { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at; o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0004, t + len); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len + .02); }
 }
+if (window.radio) window.radio.sfx = sfx;
 function burst(el, colors, n = 22) {
   if (calm || !el) return; const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
   for (let i = 0; i < n; i++) {
@@ -602,7 +603,7 @@ const spots = z => [...z.querySelectorAll('button,a[href],select,input')].filter
 // what the directions belong to now: the thing on top
 function zone() {
   const f = document.activeElement;
-  return $('#pick.on') || ($('#box')?.open ? $('#box') : null) || $('#start.on') || $('#radio.on') || (isOpen && (inBar || $('#bar').contains(f)) ? $('#bar') : null) || (S.focus && !S.play ? $('#info') : null);
+  return $('#pick.on') || ($('#box')?.open ? $('#box') : null) || $('#start.on') || $('#radio.on:not(.auto)') || (isOpen && (inBar || $('#bar').contains(f)) ? $('#bar') : null) || (S.focus && !S.play ? $('#info') : null);
 }
 function mark(e) { if (at && at != e) at.classList.remove('at'); at = e; if (!e) return; e.classList.add('at'); if (!e.matches('input,select')) e.focus({ preventScroll: true }); e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
 function marked(z) { // the text of #info is written anew now and then: find the same button again
@@ -624,13 +625,16 @@ function steer(a, byPad) {
   if (a == 'menu') { if (z.id == 'pick') shut(); else if (z.id == 'radio') window.radio.open(false); else if (z.id == 'bar') enter(false); else if (z.id == 'box') z.close(); else return info ? false : true; return true; }
   if (way) {
     if (info && !now && !way[1]) return false; // left and right turn the game around until a button is marked
+    if (now?.type == 'range') { // the volume: up and down move it, left and right leave it
+      if (way[1]) { now.value = +now.value - way[1]; now.dispatchEvent(new Event('input', { bubbles: true })); sfx('tick'); } else mark($(way[0] < 0 ? '.mute' : '.next', z)); return true;
+    }
     const first = () => info ? $('.go', z) : z.id == 'bar' ? $('#q') : $('[aria-selected=true]', z) || spots(z)[0];
-    const next = now ? nearest(z, now, way) || now : first(); if (next && next != at) { mark(next); sfx('tick'); } return true;
+    const next = now ? nearest(z, now, way) || (z.id == 'radio' && way[0] ? $(way[0] > 0 ? '.prev' : '.mute', z) : now) : first(); if (next && next != at) { mark(next); sfx('tick'); } return true;
   }
   if (a == 'pgup' || a == 'pgdn') { if (info) return false; let e = now; for (let i = 0; e && i < 6; i++) { const n = nearest(z, e, a == 'pgup' ? WAY.up : WAY.down); if (!n) break; e = n; } if (e) mark(e); return true; }
   if (a == 'ok') {
     if (!now) return !info && z.id != 'start' ? true : z.id == 'start' ? (spots(z)[0]?.click(), true) : false;
-    if (now.matches('select')) byPad ? list4(now) : (now.focus(), tryOpen(now)); else if (now.matches('input')) byPad ? keys4(now) : now.focus(); else now.click(); return true;
+    if (now.matches('select')) byPad ? list4(now) : (now.focus(), tryOpen(now)); else if (now.matches('input')) now.type == 'range' || (byPad ? keys4(now) : now.focus()); else now.click(); return true;
   }
   if (a == 'esc') { if (z.id == 'pick') shut(); else if (z.id == 'box') z.close(); else if (z.id == 'radio') { window.radio.open(false); if (inBar) mark($('#tunes')); } else if (z.id == 'bar') enter(false); else return false; return true; }
   return !info;
