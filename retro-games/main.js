@@ -379,6 +379,7 @@ function step(now) {
   if (Math.abs(scroll - scrollT) > .001) { mv = 1; railSet(); }
   if (Math.abs(hopT - hop) > .003) { hop += (hopT - hop) * (calm ? 1 : 1 - Math.exp(-dt * 16)); mv = 1; }
   if (S.play == 1) { playT += dt * 1.35; mv = 1; if (playT > (S.focus.k.lid ? 1.9 : 1.5)) { S.play = 2; ready(); } }
+  if (roll(S.focus && !S.play ? S.focus : null, dt)) mv = 1;
   if (!mv && !dirty) return; camera(k); if (targets(now)) mv = 1;
   const spin = S.mode == 'susan' && (dragging || vel || Math.abs((S.goal ?? cur) - cur) > .001);
   for (const it of live) {
@@ -404,7 +405,7 @@ function draw() {
   if (!F?.v) return R.render(scene, cam);
   // the game in hand is drawn on its own, over the darkened room
   const vis = [shelf, susan, dim, ...[...live].filter(i => i != F).map(i => i.v.o)].map(o => [o, o.visible]);
-  F.v.o.visible = false; R.render(scene, cam); F.v.o.visible = true; for (const [o] of vis) o.visible = false; F.v.o.traverse(m => m.receiveShadow = false);
+  F.v.o.visible = false; const k = reel?.k || 0; if (k < 1) R.render(scene, cam); else R.clear(); F.v.o.visible = true; if (k && k < 1) { R.autoClear = false; veil.material.uniforms.k.value = k; R.render(veils, cam); R.autoClear = true; } for (const [o] of vis) o.visible = false; F.v.o.traverse(m => m.receiveShadow = false);
   R.autoClear = R.shadowMap.autoUpdate = false; R.clearDepth(); R.render(scene, cam); R.autoClear = R.shadowMap.autoUpdate = true;
   F.v.o.traverse(m => m.receiveShadow = m.userData.rs); for (const [o, v] of vis) o.visible = v;
 }
@@ -425,10 +426,22 @@ function burst(el, colors, n = 22) {
     s.animate([{ transform: 'none' }, { transform: `translate(${X}px,${Y}px)`, offset: .5 }, { transform: `translate(${X * 1.15}px,${Y + 90}px)`, opacity: 0 }], { duration: 520 + Math.random() * 260, easing: 'cubic-bezier(.2, .7, .4, 1)' }).onfinish = () => s.remove();
   }
 }
-const gp = () => [...(navigator.getGamepads?.() || [])].find(Boolean);
+let lastPad = 0; // the controller that pressed something last
+const gp = () => { const l = [...(navigator.getGamepads?.() || [])].filter(Boolean), p = l.find(p => p.buttons.some(b => b.pressed)) || l.find(p => p.index == lastPad) || l[0]; if (p) lastPad = p.index; return p; };
 const buzz = (ms, f = .5) => { if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(ms); gp()?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms * 3, strongMagnitude: f, weakMagnitude: f }).catch(() => { }); };
 function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e.t); e.t = setTimeout(() => e.classList.remove('on'), 4200); }
 
+/* ---------- the video behind the game in hand (film.js); it lies under the canvas, and the room fades away over it ---------- */
+const reel = window.film && !SHOW && !calm ? { k: 0, was: false, it: null, box: Object.assign(document.createElement('div'), { id: 'film' }) } : null;
+if (reel) { $('#stage').prepend(reel.box); reel.p = film.player(reel.box, () => { if (!reel.p.loud && reel.was) { reel.was = false; radio.play(true); } dirty = 3; ui(); }); }
+const veil = reel && new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ uniforms: { k: { value: 0 } }, vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'uniform float k;void main(){gl_FragColor=vec4(0.,0.,0.,k);}', transparent: true, depthTest: false, depthWrite: false, blending: T.CustomBlending, blendSrc: T.ZeroFactor, blendDst: T.OneMinusSrcAlphaFactor })), veils = new T.Scene(); if (veil) { veil.frustumCulled = false; veils.add(veil); }
+function roll(it, dt) { // true while the picture is fading
+  if (!reel) return false; if (reel.it != it) { reel.it = it; reel.p.show(it && !alone ? it.g : null); }
+  const to = reel.p.on ? 1 : 0; if (reel.k == to) return false; reel.k = Math.abs(to - reel.k) < .003 ? to : reel.k + (to - reel.k) * (1 - Math.exp(-dt * 3)); reel.box.style.opacity = reel.k; return true;
+}
+function loud() {
+  const on = !reel.p.loud, music = window.radio?.state; if (on && music?.on && !music.paused) { reel.was = true; radio.play(false); } reel.p.sound(on);
+}
 /* ---------- actions ---------- */
 function take(i) {
   const it = list[i]; if (!it) return; S.sel = i; S.focus = it; S.play = playT = S.peek = 0; ry = rx = hopT = 0; it.back = false; S.hover = null; sfx('take'); buzz(12, .25); bar(false, true); ui(); save(); dirty = 3;
@@ -438,7 +451,7 @@ function take(i) {
 const about = g => fetch(`text/${g.f.slice(0, 2)}.json`).then(r => r.json()).then(t => t[g.f.slice(0, 10)] || '');
 function put() {
   if ($('#start').classList.contains('on')) { $('#start').classList.remove('on'); S.play = playT = 0; dirty = 3; return ui(); }
-  if (!S.focus || S.play) return; sfx('put'); S.focus.back = true; S.focus = null; S.peek = 0; hopT = 0; ui(); dirty = 3;
+  if (!S.focus || S.play) return; if (at) { document.activeElement?.blur?.(); mark(null); } sfx('put'); S.focus.back = true; S.focus = null; S.peek = 0; hopT = 0; ui(); dirty = 3;
 }
 // showcase: open the case and lift the disc, or look at the other side
 function peek() { if (S.focus.k.lid) { S.peek = S.peek ? 0 : 1; ry = rx = 0; sfx(S.peek ? 'take' : 'put'); } else { ry += PI; sfx('sw'); } buzz(12, .3); ui(); dirty = 3; }
@@ -448,16 +461,34 @@ function play() {
   sfx('play'); buzz(30, .8); const b = $('#info .go'); b?.classList.add('down'); burst(b, ['#ffd400', '#ffffff', '#ff4d5e', '#4da3ff'], 30); $('#stage').classList.add('shake'); setTimeout(() => $('#stage').classList.remove('shake'), 400); hopT = 0; S.play = 1; playT = 0; dirty = 3; setTimeout(() => $('#info').classList.remove('on'), 260);
 }
 function launch(slot) { save(); location.href = `/jellyemu/play/${S.focus.id}?userId=${me.id}` + (slot ? '&slot=' + slot : ''); }
-/* too big for a browser: these come to the device and run there, in the system's own emulator */
+/* too big for a browser: these come to the device and run there, in the system's own emulator.
+   A Windows PC gets one zip with everything in it (../game-pack); other devices get the game file */
 const HERE = {
   'PlayStation 2': { pc: 'PCSX2', phone: 'NetherSX2', bios: 'It asks once for the BIOS file of your own PlayStation 2.' },
   Xbox: { pc: 'xemu', phone: '', bios: 'It asks once for the start-up files of your own Xbox.' }
 };
-const mobile = /Android|iPhone|iPad/.test(navigator.userAgent);
-function install() {
-  const it = S.focus, h = HERE[it.g.s], app = mobile ? h.phone : h.pc;
-  $('#start').innerHTML = `<h2>${esc(it.g.t)}</h2><div class="here"><p>${app ? `This game runs on this ${mobile ? 'device' : 'computer'}, not in the browser. It is downloading now${it.g.b ? `, ${size(it.g.b)}` : ''}.` : `${esc(it.g.s)} games need a computer. Open this page there to get the game.`}</p>${app ? `<ol><li>Install <b>${app}</b> if you do not have it. ${h.bios}</li><li>Wait until the download is finished.</li><li>Open the file in ${app}.</li></ol><p>After that it plays without a connection.</p>` : ''}</div><div class="menu"><button data-a="back">Close</button></div>`;
-  $('#start').classList.add('on'); $('#start button').focus(); if (app) download(true);
+const mobile = /Android|iPhone|iPad/.test(navigator.userAgent), windows = /Windows/.test(navigator.userAgent);
+const sheet = (t, body) => { $('#start').innerHTML = `<h2>${esc(t)}</h2><div class="here">${body}</div><div class="menu"><button data-a="back">Close</button></div>`; $('#start').classList.add('on'); $('#start button').focus(); };
+async function install() {
+  const it = S.focus, h = HERE[it.g.s], app = mobile ? h.phone : h.pc, open = () => S.focus == it && $('#start').classList.contains('on'); S.play ||= 2; ui();
+  if (!windows) {
+    sheet(it.g.t, `<p>${app ? `This game runs on this ${mobile ? 'device' : 'computer'}, not in the browser. It is downloading now${it.g.b ? `, ${size(it.g.b)}` : ''}.` : `${esc(it.g.s)} games need a computer. Open this page there to get the game.`}</p>${app ? `<ol><li>Install <b>${app}</b> if you do not have it. ${h.bios}</li><li>Wait until the download is finished.</li><li>Open the file in ${app}.</li></ol><p>On a Windows PC you get everything in one package, ready to start.</p>` : ''}`);
+    if (app) saveFile(it, `/Items/${it.id}/Download`); return;
+  }
+  sheet(it.g.t, '<p>Getting the package ready.</p>');
+  for (let bad = 0; open();) {
+    const a = await api(`arcade/pack/${it.id}/about`).then(r => r.json()).catch(e => e); if (!open()) return;
+    if (a instanceof Error) { if (++bad < 3) { await new Promise(r => setTimeout(r, 2000)); continue; } return sheet(it.g.t, `<p>${a.status == 401 ? 'Your account may not download games. Ask Adnan to turn it on.' : 'The server cannot read this game now. Try again in a few minutes.'}</p>`); }
+    bad = 0; if (!a.ready) { const p = $('#start .here p'); if (p) p.textContent = `Getting the package ready, ${a.percent}%. This happens once for each new game.`; await new Promise(r => setTimeout(r, 2000)); continue; }
+    sheet(it.g.t, `<p>Your package is downloading, ${size(a.size)}. It holds the game and <b>${a.app}</b>, the program that runs it${a.bios ? ', with everything set up' : ''}. There is nothing to install.</p>
+<ol><li>When it is finished, right-click the zip file and choose <b>Extract All</b>.</li>${a.bios ? '' : `<li>Put the start-up files (BIOS) of your own ${esc(it.g.s)} into the folder <b>${a.app}\\bios</b>. They belong to the maker of the console, so they cannot be in the package. For the next game, copy them from this folder.</li>`}<li>Open the new folder and double-click <b>Play ${esc(it.g.t)}</b>. If Windows warns you, choose "More info", then "Run anyway".</li></ol>
+<p>Plug in a controller first if you have one. It plays without a connection, and your saves stay in that folder.</p>`);
+    return saveFile(it, `/arcade/pack/${it.id}`);
+  }
+}
+async function saveFile(it, path) {
+  if (window.NativeInterface?.downloadFiles) return NativeInterface.downloadFiles(JSON.stringify([{ itemId: it.id }])); // the Jellyfin app has its own downloader
+  const url = await near.link(`${path}?ApiKey=${encodeURIComponent(me.token)}`), a = document.createElement('a'); a.href = url; a.download = ''; document.body.append(a); a.click(); a.remove(); sfx('sw');
 }
 function ready() {
   if (HERE[S.focus.g.s]) return install();
@@ -477,16 +508,14 @@ function takeText(it) {
   const j = inApp(it) && Keep.busy.get(it.id), small = j ? done(j) : it.g.b ? size(it.g.b) : '';
   return (j ? 'Downloading' : inApp(it) && mine(it) ? HERE_NOW : 'Download') + (small ? `<small>${small}</small>` : '');
 }
-async function download(quiet) {
+async function download() {
   const it = S.focus; if (!it) return; if (!it.id) return toast('Still connecting to Jellyfin. Try again in a moment.');
   if (inApp(it)) {
     if (Keep.busy.has(it.id) || mine(it)) return shelfBox(); if (alone) return toast('No connection. Try again when you are back on the server.');
     sfx('sw'); return keepIt(it);
   }
-  // inside the Jellyfin app: its own downloader
-  if (window.NativeInterface?.downloadFiles) { NativeInterface.downloadFiles(JSON.stringify([{ itemId: it.id }])); return toast(`Downloading ${it.g.t}. The app shows it in your notifications.`); }
-  const url = await near.link(`/Items/${it.id}/Download?ApiKey=${encodeURIComponent(me.token)}`), a = document.createElement('a'); a.href = url; a.download = ''; document.body.append(a); a.click(); a.remove(); sfx('sw');
-  const h = HERE[it.g.s]; if (!quiet) toast(`Downloading ${it.g.t}.${h ? ` Open the file with ${mobile ? h.phone || h.pc + ' on a computer' : h.pc}.` : ''}`);
+  if (HERE[it.g.s]) return install();
+  saveFile(it, `/Items/${it.id}/Download`); toast(`Downloading ${it.g.t}.`);
 }
 const CLIP = { PlayStation: 'playstation', PSP: 'psp', N64: 'n64', SNES: 'snes', 'Mega Drive': 'mega-drive', 'Game Boy Color': 'game-boy-color', 'Game Boy Advance': 'game-boy-advance' };
 async function keepIt(it) {
@@ -561,11 +590,69 @@ addEventListener('pointerup', () => {
 addEventListener('pointercancel', () => { drag = null; dragging = false; S.goal ??= Math.round(cur); });
 cv.addEventListener('wheel', e => { e.preventDefault(); if (S.focus) return; const d = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * (e.deltaMode ? 30 : 1); if (S.mode == 'shelf') { scrollT = clamp(scrollT - d * .0052, view.bot, view.top); S.hover = null; } else { wAcc += d; if (Math.abs(wAcc) > 45) { go(Math.sign(wAcc)); wAcc = 0; } } dirty = 3; }, { passive: false });
 const lit = { left: 'dl', right: 'dr', up: 'du', down: 'dd', ok: 'pa', esc: 'pb', menu: 'ps' };
-function act(a) {
+function act(a, byPad) {
   if (lit[a]) for (const e of $$('.nes .' + lit[a])) { e.classList.add('lit'); setTimeout(() => e.classList.remove('lit'), 130); }
-  if ($('#start').classList.contains('on') && a != 'esc') { const b = $$('#start button'), i = b.indexOf(document.activeElement); if (a == 'up' || a == 'down') { b[(i + (a == 'up' ? -1 : 1) + b.length) % b.length].focus(); sfx('tick'); } if (a == 'ok') b[Math.max(0, i)].click(); return; }
-  ({ left: () => go(-1), right: () => go(1), up: () => vert(-1), down: () => vert(1), pgup: () => vert(-1, 3), pgdn: () => vert(1, 3), home: () => S.focus || jump(0), end: () => S.focus || jump(list.length - 1), ok: () => S.focus ? play() : take(S.sel), esc: put, menu: () => bar(!isOpen), fav: favourite })[a]();
+  if (steer(a, byPad)) return;
+  ({ left: () => go(-1), right: () => go(1), up: () => vert(-1), down: () => vert(1), pgup: () => vert(-1, 3), pgdn: () => vert(1, 3), home: () => S.focus || jump(0), end: () => S.focus || jump(list.length - 1), ok: () => S.focus ? play() : take(S.sel), esc: put, menu: () => enter(true), fav: favourite })[a]();
 }
+
+/* ---------- buttons without a mouse: the directions move a mark from one to the next, A presses the marked one ---------- */
+let at = null, inBar = false;
+const spots = z => [...z.querySelectorAll('button,a[href],select,input')].filter(e => !e.disabled && e.getClientRects().length && getComputedStyle(e).visibility != 'hidden');
+// what the directions belong to now: the thing on top
+function zone() {
+  const f = document.activeElement;
+  return $('#pick.on') || ($('#box')?.open ? $('#box') : null) || $('#start.on') || $('#radio.on') || (isOpen && (inBar || $('#bar').contains(f)) ? $('#bar') : null) || (S.focus && !S.play ? $('#info') : null);
+}
+function mark(e) { if (at && at != e) at.classList.remove('at'); at = e; if (!e) return; e.classList.add('at'); if (!e.matches('input,select')) e.focus({ preventScroll: true }); e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+function marked(z) { // the text of #info is written anew now and then: find the same button again
+  const f = document.activeElement; if (at && !at.isConnected) { const d = at.dataset, k = d.a ? `[data-a="${d.a}"]` : d.g ? `[data-g="${CSS.escape(d.g)}"]` : ''; at = k ? z.querySelector(k) : null; at?.classList.add('at'); }
+  return at && z.contains(at) && spots(z).includes(at) ? at : z.contains(f) && f != z ? f : null;
+}
+const WAY = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
+function nearest(z, from, [dx, dy]) {
+  const mid = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r]; }, [x, y, r] = mid(from); let best = null, least = 1e9;
+  for (const e of spots(z)) {
+    if (e == from) continue; const [X, Y, q] = mid(e), ahead = (X - x) * dx + (Y - y) * dy, gap = dx ? Math.max(0, q.top - r.bottom, r.top - q.bottom) : Math.max(0, q.left - r.right, r.left - q.right), off = dx ? Math.abs(Y - y) : Math.abs(X - x);
+    if (ahead < 4 || dx && gap > 0 || dy && Math.abs(Y - y) < 12) continue; const cost = ahead + gap * 2 + off * .4; if (cost < least) { least = cost; best = e; }
+  }
+  return best;
+}
+// true: the press was for a button
+function steer(a, byPad) {
+  const z = zone(), way = WAY[a]; if (!z) return false; const now = marked(z), info = z.id == 'info';
+  if (a == 'menu') { if (z.id == 'pick') shut(); else if (z.id == 'radio') window.radio.open(false); else if (z.id == 'bar') enter(false); else if (z.id == 'box') z.close(); else return info ? false : true; return true; }
+  if (way) {
+    if (info && !now && !way[1]) return false; // left and right turn the game around until a button is marked
+    const first = () => info ? $('.go', z) : z.id == 'bar' ? $('#q') : $('[aria-selected=true]', z) || spots(z)[0];
+    const next = now ? nearest(z, now, way) || now : first(); if (next && next != at) { mark(next); sfx('tick'); } return true;
+  }
+  if (a == 'pgup' || a == 'pgdn') { if (info) return false; let e = now; for (let i = 0; e && i < 6; i++) { const n = nearest(z, e, a == 'pgup' ? WAY.up : WAY.down); if (!n) break; e = n; } if (e) mark(e); return true; }
+  if (a == 'ok') {
+    if (!now) return !info && z.id != 'start' ? true : z.id == 'start' ? (spots(z)[0]?.click(), true) : false;
+    if (now.matches('select')) byPad ? list4(now) : (now.focus(), tryOpen(now)); else if (now.matches('input')) byPad ? keys4(now) : now.focus(); else now.click(); return true;
+  }
+  if (a == 'esc') { if (z.id == 'pick') shut(); else if (z.id == 'box') z.close(); else if (z.id == 'radio') { window.radio.open(false); if (inBar) mark($('#tunes')); } else if (z.id == 'bar') enter(false); else return false; return true; }
+  return !info;
+}
+const tryOpen = e => { try { e.showPicker(); } catch { /* the arrow keys change it */ } };
+function enter(on) { inBar = on; bar(on); if (on) mark(at && $('#bar').contains(at) ? at : $('#q')); else { mark(null); document.activeElement?.blur?.(); } }
+// a list and a keyboard of our own: browsers open theirs only for a mouse, a finger or a real key
+let from = null;
+function shut() { $('#pick').className = 'card'; if (from) mark(from); from = null; wind(); }
+function list4(sel) {
+  from = sel; const P = $('#pick'), r = sel.getBoundingClientRect(); P.innerHTML = [...sel.options].map((o, i) => `<button data-n="${i}" aria-selected="${o.selected}"${o.style.getPropertyValue('--c') ? ` style="--c:${o.style.getPropertyValue('--c')}"` : ''}>${esc(o.dataset.all || o.textContent)}</button>`).join('');
+  P.style.cssText = `left:${Math.min(r.left, innerWidth - 250)}px;top:${r.bottom + 9}px`; P.className = 'card on'; P.scrollTop = 0; mark($('[aria-selected=true]', P) || P.firstChild); sfx('sw');
+  P.onclick = e => { const b = e.target.closest('button'); if (!b) return; sel.selectedIndex = +b.dataset.n; shut(); sel.dispatchEvent(new Event('change', { bubbles: true })); };
+}
+function keys4(inp) {
+  from = inp; const P = $('#pick'), r = inp.getBoundingClientRect(), k = c => `<button data-k="${c}">${c.toUpperCase()}</button>`;
+  P.innerHTML = `<output></output>${['1234567890', 'qwertyuiop', 'asdfghjkl', "zxcvbnm-'"].map(l => `<div>${[...l].map(k).join('')}</div>`).join('')}<div><button data-k=" ">Space</button><button data-k="del">Delete</button><button data-k="all">Clear</button><button data-k="ok">Done</button></div>`;
+  P.style.cssText = `left:${Math.max(8, Math.min(r.left, innerWidth - 440))}px;top:${r.bottom + 9}px`; P.className = 'card on keys'; const show = () => { $('output', P).textContent = inp.value || 'Type a name'; }; show(); mark($('[data-k=q]', P)); sfx('sw');
+  P.onclick = e => { const c = e.target.closest('button')?.dataset.k; if (!c) return; if (c == 'ok') return shut(); inp.value = c == 'del' ? inp.value.slice(0, -1) : c == 'all' ? '' : inp.value + c; inp.dispatchEvent(new Event('input', { bubbles: true })); show(); sfx('tick'); };
+}
+addEventListener('pointerdown', () => { if (at) { mark(null); inBar = false; } }, true);
+addEventListener('gamepadconnected', () => { if (!sessionStorage.padTold) { sessionStorage.padTold = 1; toast('Controller ready. A takes a game, B puts it back, Start opens the toolbar.'); } });
 const KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', PageUp: 'pgup', PageDown: 'pgdn', Home: 'home', End: 'end', Enter: 'ok', ' ': 'ok', Escape: 'esc', Backspace: 'esc', f: 'fav', m: 'menu' };
 addEventListener('keydown', e => {
   const f = e.target.matches?.('input,select,option'); if (e.ctrlKey || e.metaKey || e.altKey || f && e.key != 'Escape' || (e.key == 'Enter' || e.key == ' ') && e.target.matches?.('button,a')) return;
@@ -574,7 +661,7 @@ addEventListener('keydown', e => {
 const held = {}, ONCE = new Set(['ok', 'esc', 'menu', 'fav']);
 function pad(t) {
   const p = gp(); if (!p || document.hidden) return; const b = i => p.buttons[i]?.pressed, st = { ok: b(0), esc: b(1), fav: b(3), pgup: b(4), pgdn: b(5), menu: b(9), left: b(14) || p.axes[0] < -.6, right: b(15) || p.axes[0] > .6, up: b(12) || p.axes[1] < -.6, down: b(13) || p.axes[1] > .6 };
-  for (const k in st) { if (st[k] && (!held[k] || !ONCE.has(k) && t > held[k])) { act(k); held[k] = t + (held[k] ? 95 : 360); } if (!st[k]) held[k] = 0; }
+  for (const k in st) { if (st[k] && (!held[k] || !ONCE.has(k) && t > held[k])) { act(k, true); held[k] = t + (held[k] ? 95 : 360); } if (!st[k]) held[k] = 0; }
   if (S.focus && Math.abs(p.axes[2]) > .15) { ry += p.axes[2] * .05; dirty = 3; }
 }
 
@@ -582,9 +669,9 @@ function pad(t) {
 const IDLE = 7000; let isOpen = true, barK = 1, barMin = 0, barH = 0, fuse;
 const barT = () => barMin + (barH - barMin) * barK;
 function measure() { const c = document.body.classList; c.add('still'); c.remove('shut'); barH = $('#bar').offsetHeight; c.add('shut'); barMin = $('#bar').offsetHeight; c.toggle('shut', !isOpen); void $('#bar').offsetHeight; c.remove('still'); }
-function bar(on, quiet) { if (on == isOpen) { if (on) wind(); return; } isOpen = on; document.body.classList.toggle('shut', !on); $('#tab').setAttribute('aria-expanded', on); $('#tab span').textContent = on ? 'Hide' : 'Menu'; $('#filters').classList.remove('on'); dirty = 3; if (!quiet) sfx('sw'); if (on) wind(); else { clearTimeout(fuse); $('#bar').classList.remove('burn'); } }
+function bar(on, quiet) { if (!on) { if (inBar && at) mark(null); inBar = false; } if (on == isOpen) { if (on) wind(); return; } isOpen = on; document.body.classList.toggle('shut', !on); $('#tab').setAttribute('aria-expanded', on); $('#tab span').textContent = on ? 'Hide' : 'Menu'; $('#filters').classList.remove('on'); dirty = 3; if (!quiet) sfx('sw'); if (on) wind(); else { clearTimeout(fuse); $('#bar').classList.remove('burn'); } }
 $('#bar').addEventListener('click', e => { if (!isOpen && !e.target.closest('button')) bar(true); });
-const busy = () => { const b = $('#bar'), a = document.activeElement; return b.matches(':hover') && matchMedia('(hover:hover)').matches || b.contains(a) && a.matches('input,select,option') || $('#filters').classList.contains('on'); };
+const busy = () => { const b = $('#bar'), a = document.activeElement; return inBar || $('#radio').classList.contains('on') || $('#pick').classList.contains('on') || b.matches(':hover') && matchMedia('(hover:hover)').matches || b.contains(a) && a.matches('input,select,option') || $('#filters').classList.contains('on'); };
 function wind() { clearTimeout(fuse); const b = $('#bar'); b.classList.remove('burn'); if (!isOpen) return; if (busy()) { fuse = setTimeout(wind, 400); return; } void b.offsetWidth; b.classList.add('burn'); fuse = setTimeout(() => busy() ? wind() : bar(false, true), IDLE); }
 for (const e of ['pointerleave', 'pointerenter', 'pointerdown', 'focusin', 'focusout', 'input', 'change']) $('#bar').addEventListener(e, () => wind());
 
@@ -608,8 +695,9 @@ function ui() {
   const F = S.focus, I = $('#info'); I.classList.toggle('on', !!F && !S.play);
   if (F && !S.play) {
     const g = F.g, line = [g.e && !/^Not/.test(g.e) ? 'Rated ' + g.e.replace(/^.* - /, '') : '', +g.r ? (+g.r).toFixed(1) + ' out of 10' : '', F.secs ? 'played for ' + played(F.secs) : '', F.saves?.length ? F.saves.length + (F.saves.length == 1 ? ' save' : ' saves') : ''].filter(Boolean).join(', ');
-    I.innerHTML = `<h2>${esc(g.t)}</h2><p class="m">${esc([g.s, g.y, g.m].filter(Boolean).join(', '))}</p><p class="d">${esc(g.d || '')}</p><p class="m">${g.g.map(x => `<button class="tag" data-g="${esc(x)}">${esc(x)}</button>`).join('')}</p><p class="m">${esc(line)}</p>${SHOW ? '' : `<div class="more"><button class="tag fav" data-a="fav">${F.fav ? '★ Favourite' : '☆ Add to favourites'}</button>${F.k.lid ? `<button class="tag" data-a="peek">${S.peek ? 'Close case' : 'Open case'}</button>` : ''}</div>`}<div class="b"><button class="go" data-a="play">${!SHOW ? 'Play' : !F.k.lid ? 'Turn around' : S.peek ? 'Close case' : 'Open case'}</button><button class="note" data-a="back">Put back</button>${SHOW ? '' : `<button class="take" data-a="save">${takeText(F)}</button>`}</div>`;
+    I.innerHTML = `<h2>${esc(g.t)}</h2><p class="m">${esc([g.s, g.y, g.m].filter(Boolean).join(', '))}</p><p class="d">${esc(g.d || '')}</p><p class="m">${g.g.map(x => `<button class="tag" data-g="${esc(x)}">${esc(x)}</button>`).join('')}</p><p class="m">${esc(line)}</p>${SHOW ? '' : `<div class="more"><button class="tag fav" data-a="fav">${F.fav ? '★ Favourite' : '☆ Add to favourites'}</button>${reel?.p.on ? `<button class="tag" data-a="loud">${reel.p.loud ? 'Mute video' : 'Turn on video sound'}</button>` : ''}${F.k.lid ? `<button class="tag" data-a="peek">${S.peek ? 'Close case' : 'Open case'}</button>` : ''}</div>`}<div class="b"><button class="go" data-a="play">${!SHOW ? 'Play' : !F.k.lid ? 'Turn around' : S.peek ? 'Close case' : 'Open case'}</button><button class="note" data-a="back">Put back</button>${SHOW ? '' : `<button class="take" data-a="save">${takeText(F)}</button>`}</div>`;
   }
+  if (at && !at.isConnected && F) marked(I);
   if (F && !S.play) room = clamp((innerHeight - 14 - I.offsetHeight) / innerHeight, .25, .6);
   tip(); caption(); railSet();
 }
@@ -623,8 +711,8 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.mode) { if (d.mode == S.mode) return; S.mode = d.mode; S.focus = null; S.play = 0; cur = S.goal = S.sel; for (const i of built) i.fresh = true; sfx('sw'); layout(); ui(); save(); }
   else if (d.view) { S.mode == 'shelf' ? S.face = d.view : S.ring = d.view; for (const i of live) i.back = true; sfx('sw'); layout(); ui(); save(); }
-  else if (d.a == 'play') play(); else if (d.a == 'back') put(); else if (d.a == 'fav') favourite(); else if (d.a == 'save') download(); else if (d.a == 'peek') peek(); else if (d.g) wipe(d.g); else if (d.slot) launch(+d.slot);
-  else if (b.id == 'kept') shelfBox(); else if (b.id == 'clear') wipe(); else if (b.id == 'more') $('#filters').classList.toggle('on'); else if (b.id == 'tab') bar(!isOpen);
+  else if (d.a == 'play') play(); else if (d.a == 'back') put(); else if (d.a == 'fav') favourite(); else if (d.a == 'save') download(); else if (d.a == 'peek') peek(); else if (d.a == 'loud') loud(); else if (d.g) wipe(d.g); else if (d.slot) launch(+d.slot);
+  else if (b.id == 'kept') shelfBox(); else if (b.id == 'clear') wipe(); else if (b.id == 'more') $('#filters').classList.toggle('on'); else if (b.id == 'tab') inBar ? enter(false) : bar(!isOpen);
   else if (b.id == 'mute') { mute = !mute; store.set('mute', mute); ui(); sfx('sw'); }
   if (e.detail && !d.slot) b.blur();
 });

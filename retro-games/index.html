@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#10307a">
 <title>Adnan's Retro game collection</title>
-<link rel="icon" href="logo.svg?v=0be796bcfa">
+<link rel="icon" href="logo.svg?v=e5832941b4">
 <link rel="preload" href="jersey15.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="anton.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=0be796bcfa">
+<link rel="stylesheet" href="style.css?v=e5832941b4">
 <meta name="description" content="A 3D shelf of my retro game collection: take a game off the shelf, turn it around and open the case.">
 <meta property="og:title" content="Adnan&#x27;s Retro game collection">
 <meta property="og:description" content="A 3D shelf of my retro game collection: take a game off the shelf, turn it around and open the case.">
@@ -28,6 +28,7 @@
       <svg id="logo" class="nes" viewBox="0 0 26 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#14101f" d="M0 0h26v11h-26z"/><path fill="#ffd23f" d="M1 1h24v1h-24z"/><path fill="#e63946" d="M1 2h24v1h-24z"/><path class="du" fill="#fff" d="M5 4h2v1h-2zM5 5h2v1h-2z"/><path class="dd" fill="#fff" d="M5 8h2v1h-2zM5 9h2v1h-2z"/><path class="dl" fill="#fff" d="M3 6h2v1h-2zM3 7h2v1h-2z"/><path class="dr" fill="#fff" d="M7 6h2v1h-2zM7 7h2v1h-2z"/><path fill="#b8b8c4" d="M5 6h2v1h-2zM5 7h2v1h-2zM10 7h2v1h-2zM10 8h2v1h-2z"/><path class="ps" fill="#b8b8c4" d="M13 7h2v1h-2zM13 8h2v1h-2z"/><path class="pb" fill="#e63946" d="M17 5h2v1h-2zM16 6h1v1h-1zM18 6h2v1h-2zM16 7h4v1h-4zM17 8h2v1h-2z"/><path class="pa" fill="#e63946" d="M22 5h2v1h-2zM21 6h1v1h-1zM23 6h2v1h-2zM21 7h4v1h-4zM22 8h2v1h-2z"/><path fill="#fff" d="M17 6h1v1h-1zM22 6h1v1h-1z"/></svg>
       <h1>Adnan's Retro game collection</h1>
       <div class="side">
+        <button id="tunes" class="btn" aria-expanded="false" aria-controls="radio" hidden>Music</button>
         <button id="mute" class="btn">Sound on</button>
       </div>
       <button id="tab" class="btn" aria-expanded="true" aria-controls="tools"><span>Hide</span><i class="fuse"></i></button>
@@ -47,9 +48,12 @@
 
   <section id="info" aria-live="polite"></section>
   <div id="start"></div>
+  <div id="radio" class="card" role="group" aria-label="Store music"></div>
+  <div id="pick" class="card"></div>
   <div id="toast" role="status"></div>
   <div id="load">Loading games</div>
 </div>
-<script type="module" src="main.js?v=0be796bcfa"></script>
+<script src="gamepad.js?v=e5832941b4"></script>
+<script type="module" src="main.js?v=e5832941b4"></script>
 </body>
 </html>
