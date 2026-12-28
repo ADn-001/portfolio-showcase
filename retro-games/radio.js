@@ -95,13 +95,14 @@
   const slide = async ms => {
     P.querySelector('.shade').animate([{ translate: '40px -70px', opacity: 0 }, { translate: '14px -60px', opacity: .5, offset: .5 }, { translate: '4px -20px', opacity: 0 }], ms);
     P.querySelector('.tape u').animate([{ backgroundPosition: '130% 0' }, { backgroundPosition: '-60% 0' }], { duration: ms * 1.1, easing: 'ease-in-out' });
+    setTimeout(() => { if (P.querySelector('.lid').classList.contains('open')) knock('glide'); }, ms * .62);
     await P.querySelector('.tape').animate([{ transform: far(70, 34, -48), easing: 'cubic-bezier(.2, .6, .4, 1)' }, { transform: OVER, offset: .56, easing: 'cubic-bezier(.5, 0, .7, 1)' }, { transform: IN }], ms).finished;
   };
   const eject = async ms => { await P.querySelector('.tape').animate([{ transform: IN, easing: 'ease-out' }, { transform: OVER, offset: .45, easing: 'ease-in' }, { transform: far(-60, 30, 40) }], ms).finished; };
-  const shut = async () => { lid(false); await wait(190); window.radio.sfx?.('tape'); P.firstChild.animate([{ translate: '0 0' }, { translate: '0 3px' }, { translate: '0 0' }], 130); };
+  const shut = async () => { lid(false); await wait(190); knock('tape', 12); P.firstChild.animate([{ translate: '0 0' }, { translate: '0 3px' }, { translate: '0 0' }], 130); };
   let job = 0;
   async function swap() { // another song: lid open, old cassette out, new one in, lid shut. Pressed again meanwhile: the last press counts
-    const me = ++job, t = P.querySelector('.tape'); for (const a of t.getAnimations()) a.cancel(); lid(true);
+    const me = ++job, t = P.querySelector('.tape'); for (const a of t.getAnimations()) a.cancel(); lid(true); knock('lid', 6);
     try {
       await wait(230); if (me != job) return; await eject(380);
       if (me != job) return; put(); await slide(620); if (me == job) await shut();
@@ -117,6 +118,8 @@
 
   /* It comes out of the Music button and goes back into it. The promise says whether nothing came in between. */
   let turn = 0;
+  const knock = (n, ms) => window.radio.sfx?.(n, ms), side = k => k == 'prev' || k == 'next'; // the sounds and the buzz are made in main.js, and follow its Sound button
+  function turnTo(v) { const was = st.mute ? 0 : st.vol; volume(v); if (st.vol != was) knock('notch', 4); }
   async function open(on) {
     const was = P.classList.contains('on'), B = $('#tunes'), me = on == was ? turn : ++turn; if (on == was) return true;
     B.setAttribute('aria-expanded', on); P.classList.toggle('on', on); P.classList.toggle('away', !on && !calm); if (!on) { begin(); P.classList.remove('auto'); } else { draw(); place(); fit(); }
@@ -145,14 +148,17 @@
       t.style.visibility = 'hidden'; P.classList.toggle('auto', !stay);
       if (document.body.classList.contains('shut')) { $('#tab').click(); await wait(330); } // the button is on the toolbar, which may be folded
       if (!hush || !await open(true)) return; await wait(120); if (!hush) return;
-      lid(true); await wait(330); if (!hush) return; t.style.visibility = ''; await slide(950); if (!hush) return; await shut(); if (!hush) return;
+      lid(true); knock('lid', 6); await wait(330); if (!hush) return; t.style.visibility = ''; await slide(950); if (!hush) return; await shut(); if (!hush) return;
       begin(); await wait(2300); if (!kept) open(false);
     } catch { /* cut short */ } finally { begin(); P.classList.remove('auto'); }
   }
   const stay = () => { kept = true; P.classList.remove('auto'); };
-  P.addEventListener('pointermove', e => { if (e.movementX || e.movementY) stay(); }); P.addEventListener('focusin', stay); P.addEventListener('pointerdown', () => { stay(); begin(); });
-  P.addEventListener('input', e => volume(+e.target.value));
-  P.addEventListener('wheel', e => { if (!e.target.closest('.vol')) return; e.preventDefault(); volume((st.mute ? 0 : st.vol) - Math.sign(e.deltaY)); }, { passive: false });
+  P.addEventListener('pointermove', e => { if (e.movementX || e.movementY) stay(); }); P.addEventListener('focusin', stay); 
+  let cut = false, held = ''; // cut: this press ended the opening and started the song, so it must not pause it again
+  P.addEventListener('pointerdown', e => { stay(); cut = hush; begin(); held = e.target.closest('[data-r]')?.dataset.r || ''; if (held) knock(side(held) ? 'side' : 'down', 8); });
+  for (const e of ['pointerup', 'pointercancel']) addEventListener(e, () => { if (held) knock(side(held) ? 'sideup' : 'up', 4); held = ''; });
+  P.addEventListener('input', e => turnTo(+e.target.value));
+  P.addEventListener('wheel', e => { if (!e.target.closest('.vol')) return; e.preventDefault(); turnTo((st.mute ? 0 : st.vol) - Math.sign(e.deltaY)); }, { passive: false });
   tape.ontimeupdate = () => { if (!hush && P.classList.contains('on')) wound(); };
   window.radio = { open, play, skip, mute, volume, get state() { return { ...st, songs: songs.length, n, time: tape.currentTime, paused: tape.paused, ac, out }; } };
 
@@ -160,7 +166,8 @@
   $('#tunes').addEventListener('click', e => { e.stopPropagation(); if (performance.now() - fresh > 600) open(!P.classList.contains('on')); });
   P.addEventListener('click', e => {
     const k = e.target.closest('button')?.dataset.r; if (!k) return; e.stopPropagation();
-    ({ prev: () => skip(-1), next: () => skip(1), play: () => play(!(st.on && started)), mute: () => mute(!st.mute && st.vol > 0) })[k]();
+    if (!e.detail) { cut = hush; begin(); knock(side(k) ? 'side' : 'down', 8); setTimeout(() => knock(side(k) ? 'sideup' : 'up', 4), 90); } // a key or a controller
+    ({ prev: () => skip(-1), next: () => skip(1), play: () => cut ? 0 : play(!(st.on && started)), mute: () => mute(!st.mute && st.vol > 0) })[k]();
   });
   document.addEventListener('pointerdown', e => { if (!e.target.closest?.('#radio,#tunes')) open(false); });
   addEventListener('resize', () => { if (P.classList.contains('on')) place(); });

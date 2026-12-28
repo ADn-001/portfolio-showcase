@@ -413,13 +413,21 @@ function resize() { const w = innerWidth, h = innerHeight, p = R.getPixelRatio()
 
 /* ---------- sound: short soft notes, made on the spot ---------- */
 let ac, mute = store.get('mute', false), lastTick = 0;
-const SND = { tick: [[1500, 0, .012, .03]], take: [[392, 0, .06, .1], [587, .06, .1, .1]], put: [[659, 0, .07, .1], [440, .07, .07, .1], [294, .14, .12, .1]], press: [[180, 0, .04, .16]], play: [[392, 0, .08, .13], [523, .08, .08, .13], [659, .16, .08, .13], [1047, .24, .28, .14]], sw: [[660, 0, .04, .09], [990, .04, .05, .09]], fav: [[880, 0, .06, .1], [1319, .06, .16, .1]], over: [[740, 0, .03, .05]], over2: [[550, 0, .03, .05]], tape: [[150, 0, .05, .2], [95, .02, .08, .22], [1900, 0, .012, .03]] };
+const SND = { tick: [[1500, 0, .012, .03]], take: [[392, 0, .06, .1], [587, .06, .1, .1]], put: [[659, 0, .07, .1], [440, .07, .07, .1], [294, .14, .12, .1]], press: [[180, 0, .04, .16]], play: [[392, 0, .08, .13], [523, .08, .08, .13], [659, .16, .08, .13], [1047, .24, .28, .14]], sw: [[660, 0, .04, .09], [990, .04, .05, .09]], fav: [[880, 0, .06, .1], [1319, .06, .16, .1]], over: [[740, 0, .03, .05]], over2: [[550, 0, .03, .05]], 
+  // the cassette player. A fifth number makes it a knock of noise instead of a note: plastic, springs, a lid
+  down: [[2700, 0, .014, .9, 1.1], [820, .002, .035, 1, .9], [135, 0, .05, .2], [1900, .042, .012, .5, 1.4]], up: [[3900, 0, .009, .55, 1.5], [1500, .005, .022, .5, 1]],
+  side: [[3400, 0, .01, .8, 1.3], [1250, .002, .024, .8, 1], [210, 0, .03, .12]], sideup: [[4600, 0, .007, .4, 1.6], [2100, .003, .014, .3, 1.2]], notch: [[4300, 0, .008, .8, 1.8], [1700, .001, .012, .55, 1.4], [330, 0, .012, .03]],
+  lid: [[2300, 0, .014, .7, 1.2], [640, .004, .05, .6, .9], [1100, .05, .16, .1, .7]], glide: [[2600, 0, .26, .07, .6], [1300, .2, .05, .3, 1]],
+  tape: [[1600, 0, .02, 1, 1], [520, .002, .06, 1.2, .8], [115, 0, .08, .26], [3100, .034, .012, .5, 1.4]] };
+let hiss; // a second of noise, made once
 function sfx(n) {
   if (mute || !navigator.userActivation?.hasBeenActive) return; const t0 = performance.now(); if (n == 'tick') { if (t0 - lastTick < 45) return; lastTick = t0; }
   ac ??= new AudioContext; ac.resume();
-  for (const [f, at, len, vol] of SND[n]) { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at; o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0004, t + len); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len + .02); }
+  if (!hiss) { hiss = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  for (const [f, at, len, vol, q] of SND[n]) {
+    if (q) { const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime + at; s.buffer = hiss; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; g.gain.setValueAtTime(vol * .5, t); g.gain.exponentialRampToValueAtTime(.0004, t + len); s.connect(b).connect(g).connect(ac.destination); s.start(t, Math.random() * .6); s.stop(t + len + .02); continue; }
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at; o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0004, t + len); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len + .02); }
 }
-if (window.radio) window.radio.sfx = sfx;
 function burst(el, colors, n = 22) {
   if (calm || !el) return; const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
   for (let i = 0; i < n; i++) {
@@ -430,6 +438,7 @@ function burst(el, colors, n = 22) {
 let lastPad = 0; // the controller that pressed something last
 const gp = () => { const l = [...(navigator.getGamepads?.() || [])].filter(Boolean), p = l.find(p => p.buttons.some(b => b.pressed)) || l.find(p => p.index == lastPad) || l[0]; if (p) lastPad = p.index; return p; };
 const buzz = (ms, f = .5) => { if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(ms); gp()?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms * 3, strongMagnitude: f, weakMagnitude: f }).catch(() => { }); };
+if (window.radio) window.radio.sfx = (n, ms) => { sfx(n); if (ms) buzz(ms, .25); };
 function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e.t); e.t = setTimeout(() => e.classList.remove('on'), 4200); }
 
 /* ---------- the video behind the game in hand (film.js); it lies under the canvas, and the room fades away over it ---------- */
@@ -626,7 +635,7 @@ function steer(a, byPad) {
   if (way) {
     if (info && !now && !way[1]) return false; // left and right turn the game around until a button is marked
     if (now?.type == 'range') { // the volume: up and down move it, left and right leave it
-      if (way[1]) { now.value = +now.value - way[1]; now.dispatchEvent(new Event('input', { bubbles: true })); sfx('tick'); } else mark($(way[0] < 0 ? '.mute' : '.next', z)); return true;
+      if (way[1]) { now.value = +now.value - way[1]; now.dispatchEvent(new Event('input', { bubbles: true })); } else mark($(way[0] < 0 ? '.mute' : '.next', z)); return true;
     }
     const first = () => info ? $('.go', z) : z.id == 'bar' ? $('#q') : $('[aria-selected=true]', z) || spots(z)[0];
     const next = now ? nearest(z, now, way) || (z.id == 'radio' && way[0] ? $(way[0] > 0 ? '.prev' : '.mute', z) : now) : first(); if (next && next != at) { mark(next); sfx('tick'); } return true;
