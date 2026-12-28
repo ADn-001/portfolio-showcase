@@ -49,15 +49,16 @@
   const reel = x => `<g transform="translate(${x} 99)"><circle r="18" fill="#f4f1e6"/><g class="reel"><circle r="15" fill="#15161a"/>${[0, 60, 120, 180, 240, 300].map(a => `<path d="M0-15v6.300" stroke="#f4f1e6" stroke-width="5" transform="rotate(${a})"/>`).join('')}</g></g>`;
   const TAPES = [ // the songs take turns with these: shell, edge, where the coloured band starts, its colour, its stripes
     ['#e7e3d6', '#8f8b7e', 100, '#e4572e', '#f2a541'], ['#2a2d32', '#0e0f11', 108, '#3cc4c0', ''], ['#c2352b', '#7d1711', 108, '#10307a', '']];
-  const cassette = ([shell, edge, y, band, stripe]) => `<svg viewBox="0 0 300 188" aria-hidden="true">
+  const DEEP = 13; // the body of the cassette: this many slices behind its front
+  const cassette = ([shell, edge, y, band, stripe]) => `${Array.from({ length: DEEP }, (_, i) => `<b style="--i:${DEEP - i};--c:${DEEP - i == 7 ? '#0008' : DEEP - i == 6 ? '#fff5' : '#0000'};--s:${shell};--e:${edge}"></b>`).join('')}<svg viewBox="0 0 300 188" aria-hidden="true">
     <defs><clipPath id="rd-win"><rect x="70" y="76" width="160" height="46" rx="7"/></clipPath><linearGradient id="rd-sheen" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".12" stop-color="#fff" stop-opacity="0"/><stop offset=".72" stop-opacity="0"/><stop offset="1" stop-opacity=".3"/></linearGradient></defs>
     <rect x="1" y="1" width="298" height="186" rx="11" fill="${shell}" stroke="${edge}" stroke-width="2"/><rect x="13" y="12" width="274" height="126" rx="6" fill="#fffdf2"/><path d="M23 46h254M23 68h254" stroke="#1b2a6b" stroke-opacity=".28" stroke-width="1.500"/>
     <path d="M13 ${y}h274v${132 - y}a6 6 0 0 1-6 6H19a6 6 0 0 1-6-6z" fill="${band}"/>${stripe && `<path d="M13 ${y + 12}h274v9H13zM13 ${y + 28}h274v9H13z" fill="${stripe}"/>`}
     <rect x="67" y="73" width="166" height="52" rx="10" fill="${shell}"/><rect x="70" y="76" width="160" height="46" rx="7" fill="#0d0e10"/>
     <g clip-path="url(#rd-win)" fill="#4a2c1d"><circle class="pl" cx="98" cy="99" r="41"/><circle class="pr" cx="202" cy="99" r="21"/></g>${reel(98)}${reel(202)}
-    <path d="M58 187l10-37h164l10 37z" fill="${edge}" fill-opacity=".55"/><g fill="#0d0e10"><circle cx="92" cy="170" r="5"/><circle cx="208" cy="170" r="5"/><rect x="143" y="163" width="14" height="12" rx="2"/></g>
+    <path d="M55 187l11-39h168l11 39z" fill="#000" fill-opacity=".35"/>
     ${[[10, 10], [290, 10], [10, 178], [290, 178]].map(p => screw(...p)).join('')}
-    <rect x="1" y="1" width="298" height="186" rx="11" fill="url(#rd-sheen)"/><path d="M12 3.500h276" stroke="#fff" stroke-opacity=".6" stroke-width="2"/><path d="M70 82a7 7 0 0 1 7-6h146a7 7 0 0 1 7 6" fill="none" stroke="#000" stroke-width="5" stroke-opacity=".5"/></svg><h3><span></span></h3>`;
+    <rect x="1" y="1" width="298" height="186" rx="11" fill="url(#rd-sheen)"/><path d="M12 3.500h276" stroke="#fff" stroke-opacity=".6" stroke-width="2"/><path d="M70 82a7 7 0 0 1 7-6h146a7 7 0 0 1 7 6" fill="none" stroke="#000" stroke-width="5" stroke-opacity=".5"/></svg><h3><span></span></h3><u></u>${[1, 2, 3].map(i => `<s style="--i:${i};--s:${i < 3 ? edge : shell};--e:${edge}"></s>`).join('')}`;
   const key = (k, name) => `<button type="button" class="key ${k}" data-r="${k}" title="${name}" aria-label="${name}">${ic(k)}</button>`;
   const PLAYER = `<div class="deck"><svg viewBox="0 0 470 304" aria-hidden="true">
     <defs><linearGradient id="rd-b" x2="0" y2="1"><stop offset="0" stop-color="#2d6299"/><stop offset=".45" stop-color="#224c79"/><stop offset="1" stop-color="#193a5e"/></linearGradient><linearGradient id="rd-n" x2="0" y2="1"><stop offset="0" stop-color="#36427f"/><stop offset="1" stop-color="#20284f"/></linearGradient>
@@ -65,7 +66,7 @@
     <path d="M10 282h360v18H10z" fill="#0c1a30"/><path d="M370 282h70v18h-70z" fill="#4a4e53"/><path d="M370 22h70v268h-70z" fill="url(#rd-m)"/><path d="M10 72h360v218H10z" fill="url(#rd-b)"/><path d="M10 22h360v50H10z" fill="url(#rd-n)"/>
     <path d="M10 23.500h360" stroke="#8391d6" stroke-width="3"/><path d="M370 23.500h70" stroke="#fff" stroke-width="3"/><path d="M10 72.500h360" stroke="#0c1230" stroke-width="3"/><path d="M10 75h360" stroke="#5f93cb" stroke-width="1.500"/><path d="M370 22v268" stroke="#0c1230" stroke-width="2.500"/><path d="M14 80v205h352" fill="none" stroke="#7fb0e2" stroke-width="3" stroke-opacity=".75"/>
     <rect x="36" y="81" width="308" height="200" rx="8" fill="#0a1c33"/><rect x="40" y="85" width="300" height="192" rx="6" fill="#0b0c0e"/><path d="M42 88h296v14H42z" fill="#000"/><path d="M60 118h260M60 252h260" stroke="#23272b" stroke-width="3"/>${[140, 240].map(x => `<circle cx="${x}" cy="185" r="17" fill="#1b1e21"/><circle cx="${x}" cy="185" r="9" fill="#c9cdd1"/><path d="M${x} 174v22M${x - 11} 185h22" stroke="#8d9298" stroke-width="4"/>`).join('')}${screw(381, 34)}${screw(429, 34)}${screw(429, 279)}</svg>
-    <div class="lid"><i></i><div class="tape"></div><svg viewBox="0 0 308 200" aria-hidden="true"><defs><linearGradient id="rd-g" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".26"/><stop offset="1" stop-color="#fff" stop-opacity=".04"/></linearGradient><linearGradient id="rd-l" x2="0" y2="1"><stop offset="0" stop-color="#356ca6"/><stop offset="1" stop-color="#1c4068"/></linearGradient></defs>
+    <div class="shade"></div><div class="lid"><i></i><div class="tape"></div><svg viewBox="0 0 308 200" aria-hidden="true"><defs><linearGradient id="rd-g" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".26"/><stop offset="1" stop-color="#fff" stop-opacity=".04"/></linearGradient><linearGradient id="rd-l" x2="0" y2="1"><stop offset="0" stop-color="#356ca6"/><stop offset="1" stop-color="#1c4068"/></linearGradient></defs>
       <path d="M214 193L301 54v50l-55 89z" fill="url(#rd-g)" opacity=".85"/><path d="M8 0h292a8 8 0 0 1 8 8v184a8 8 0 0 1-8 8H8a8 8 0 0 1-8-8V8a8 8 0 0 1 8-8zM11 7a4 4 0 0 0-4 4v178a4 4 0 0 0 4 4h286a4 4 0 0 0 4-4V11a4 4 0 0 0-4-4z" fill="url(#rd-l)" fill-rule="evenodd"/>
       <rect x=".8" y=".8" width="306.400" height="198.400" rx="7.500" fill="none" stroke="#0a1c33" stroke-width="1.600"/><path d="M7 2.500h294" stroke="#86b6e6" stroke-width="1.800"/><rect x="7" y="7" width="294" height="186" rx="4" fill="none" stroke="#071322" stroke-width="2"/></svg></div>
     ${key('play', 'Play') + key('mute', 'Mute') + key('prev', 'Previous') + key('next', 'Next')}
@@ -83,18 +84,27 @@
     face('play', going ? 'pause' : 'play', going ? 'Pause' : 'Play'); face('mute', 'mute', v ? 'Mute' : 'Unmute');
     P.querySelector('input').value = st.vol; P.querySelector('.knob').setAttribute('transform', `translate(0 ${92 - v * 8})`); wound();
   }
-  const lid = on => P.querySelector('.lid').classList.toggle('open', on);
-  function put() { const t = P.querySelector('.tape'); t.innerHTML = cassette(TAPES[n % TAPES.length]); t.querySelector('span').textContent = title(songs[n]); fit(); wound(); }
-  const slide = async ms => { // the cassette goes down behind the glass, and the lid shuts on it
-    await P.querySelector('.tape').animate([{ translate: '0 -250px', rotate: '-4deg', opacity: 0 }, { translate: '0 -215px', rotate: '-3deg', opacity: 1, offset: .16 }, { translate: '0 -150px', rotate: '0deg', offset: .5 }, { translate: '0 0', opacity: 1 }], { duration: ms, easing: 'cubic-bezier(.4, 0, .5, 1)' }).finished;
+  let flat;
+  const lid = on => { // "solid" only while it moves: at rest it is drawn flat, which keeps the writing sharp
+    const c = P.querySelector('.lid').classList; clearTimeout(flat); if (on) { c.add('solid'); void P.offsetWidth; } else flat = setTimeout(() => c.remove('solid'), 230); c.toggle('open', on);
   };
+  function put() { const t = P.querySelector('.tape'); t.innerHTML = cassette(TAPES[n % TAPES.length]); t.querySelector('span').textContent = title(songs[n]); fit(); wound(); }
+  // the way of the cassette: from above the page, turning, until it stands straight over the lid; then down behind the glass
+  const IN = 'translate3d(0, 0, -9px) rotateX(0deg) rotateY(0deg) rotateZ(0deg)', OVER = 'translate3d(0, -196px, -9px) rotateX(3deg) rotateY(-3deg) rotateZ(0deg)';
+  const far = (x, y, z) => `translate3d(${x}px, ${-(P.getBoundingClientRect().top / (+P.style.zoom || 1) + 330)}px, 60px) rotateX(${y}deg) rotateY(${z}deg) rotateZ(${z / 5}deg)`;
+  const slide = async ms => {
+    P.querySelector('.shade').animate([{ translate: '40px -70px', opacity: 0 }, { translate: '14px -60px', opacity: .5, offset: .5 }, { translate: '4px -20px', opacity: 0 }], ms);
+    P.querySelector('.tape u').animate([{ backgroundPosition: '130% 0' }, { backgroundPosition: '-60% 0' }], { duration: ms * 1.1, easing: 'ease-in-out' });
+    await P.querySelector('.tape').animate([{ transform: far(70, 34, -48), easing: 'cubic-bezier(.2, .6, .4, 1)' }, { transform: OVER, offset: .56, easing: 'cubic-bezier(.5, 0, .7, 1)' }, { transform: IN }], ms).finished;
+  };
+  const eject = async ms => { await P.querySelector('.tape').animate([{ transform: IN, easing: 'ease-out' }, { transform: OVER, offset: .45, easing: 'ease-in' }, { transform: far(-60, 30, 40) }], ms).finished; };
   const shut = async () => { lid(false); await wait(190); window.radio.sfx?.('tape'); P.firstChild.animate([{ translate: '0 0' }, { translate: '0 3px' }, { translate: '0 0' }], 130); };
   let job = 0;
   async function swap() { // another song: lid open, old cassette out, new one in, lid shut. Pressed again meanwhile: the last press counts
     const me = ++job, t = P.querySelector('.tape'); for (const a of t.getAnimations()) a.cancel(); lid(true);
     try {
-      await wait(230); if (me != job) return; await t.animate([{ translate: '0 0', opacity: 1 }, { translate: '0 -170px', opacity: 1, offset: .75 }, { translate: '0 -225px', opacity: 0 }], { duration: 260, easing: 'ease-in' }).finished;
-      if (me != job) return; put(); await slide(420); if (me == job) await shut();
+      await wait(230); if (me != job) return; await eject(380);
+      if (me != job) return; put(); await slide(620); if (me == job) await shut();
     } catch { /* the next press took over */ } finally { if (me == job) { if (P.querySelector('span').textContent != title(songs[n])) put(); lid(false); } }
   }
   function fit() { // a long title is written smaller
@@ -135,7 +145,7 @@
       t.style.visibility = 'hidden'; P.classList.toggle('auto', !stay);
       if (document.body.classList.contains('shut')) { $('#tab').click(); await wait(330); } // the button is on the toolbar, which may be folded
       if (!hush || !await open(true)) return; await wait(120); if (!hush) return;
-      lid(true); await wait(330); if (!hush) return; t.style.visibility = ''; await slide(620); if (!hush) return; await shut(); if (!hush) return;
+      lid(true); await wait(330); if (!hush) return; t.style.visibility = ''; await slide(950); if (!hush) return; await shut(); if (!hush) return;
       begin(); await wait(2300); if (!kept) open(false);
     } catch { /* cut short */ } finally { begin(); P.classList.remove('auto'); }
   }
